@@ -7358,7 +7358,7 @@
   <script>
     // ===================== v13 (diciembre): facturación 24 h, Compró/No compró, metas de cobertura, focos del mes, promo U3M, GPS, barra con Ruta =====================
     // ---- Utilidades ----
-    const zNorm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const zNorm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/san jorge/g, 'sj').replace(/la preferida/g, 'lp').replace(/los nogales/g, 'ln').replace(/\bwinter\b/g, 'win').replace(/(\d+)\s*grs?\b/g, '$1gr').replace(/[^a-z0-9]/g, '');
     const zYmd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const zMESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
     const zMesTxt = ym => { const p = String(ym).split('-'), t = zMESES[(+p[1] || 1) - 1]; return t.charAt(0).toUpperCase() + t.slice(1) + ' ' + p[0]; };
@@ -7414,7 +7414,8 @@
 
     // ---- Metas de cobertura (% de clientes de cobertura que deben comprar cada producto) ----
     const zPCT0 = { 'vienesa lp': 30, 'vienesa tradicional sj': 24.2, 'vienesa surena sj': 16.5, 'vienesa de kilo sj': 13, 'vienesa winter': 27, 'hamburguesa sj': 21.3, 'hamburguesa lp': 35, 'hamburguesa winter': 12.2, 'mortadela lp': 50, 'salchichon cerveza lp': 40, 'tocino lp': 20, 'snackin lp': 40 };
-    let zPCT = Object.assign({}, zPCT0); try { const o = JSON.parse(localStorage.getItem('rm_meta_v1') || ''); if (o && typeof o === 'object') zPCT = o; } catch (e) {}
+    Object.keys(zPCT0).forEach(k => { const v = zPCT0[k]; delete zPCT0[k]; zPCT0[zNorm(k)] = v; });
+    let zPCT = Object.assign({}, zPCT0); try { const o = JSON.parse(localStorage.getItem('rm_meta_v1') || ''); if (o && typeof o === 'object') { zPCT = {}; Object.keys(o).forEach(k => { zPCT[zNorm(k)] = o[k]; }); } } catch (e) {}
     function zPctSave() { try { localStorage.setItem('rm_meta_v1', JSON.stringify(zPCT)); } catch (e) {} }
     const zIsCob = c => normalizeCanal(c.canal || c.padre || '') === 'COBERTURA';
     function zMetas() {
@@ -7432,6 +7433,7 @@
     // ---- Promoción clientes sin compra U3M ----
     const zU3K = 'rm_u3m_v1_' + REG_MES;
     let zU3 = {}; try { zU3 = JSON.parse(localStorage.getItem(zU3K) || '') || {}; } catch (e) { zU3 = {}; }
+    try { Object.values(zU3).forEach(o => { const p = {}; Object.keys(o.p || {}).forEach(k => { p[zNorm(k)] = o.p[k]; }); o.p = p; }); } catch (e) {}
     function zU3Save() { try { localStorage.setItem(zU3K, JSON.stringify(zU3)); } catch (e) {} }
     const zU3Show = {};
     const zU3Has = cod => !!(zU3[cod] && Object.keys(zU3[cod].p || {}).length);
@@ -7601,7 +7603,7 @@
       const fe = new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
       txx(g, fe.charAt(0).toUpperCase() + fe.slice(1) + '  ·  Facturación ' + zMesTxt(REG_MES), 40, 160, '24px Arial', '#d5dce2');
       txx(g, 'SEGUIMIENTO DIARIO Y META DE COBERTURA', 40, 228, 'bold 26px Arial', '#17212b');
-      txx(g, `Clientes de cobertura: ${M.N}  ·  Días hábiles: quedan ${M.S.left} de ${M.S.total}  ·  Hoy compraron ${hoy.si} cliente(s)`, 40, 260, '21px Arial', '#5d6976');
+      txx(g, `Clientes de cobertura: ${M.N}  ·  Días hábiles: quedan ${M.S.left} de ${M.S.total}`, 40, 260, '21px Arial', '#5d6976');
       rrr(g, 40, 275, 1000, 50, 12, '#17212b'); txx(g, 'Producto', 60, 308, 'bold 20px Arial', '#fff');
       [['Hoy', 470], ['Marc.', 548], ['Mes', 626], ['Meta', 712], ['Faltan', 800], ['Hoy nec.', 892], ['Avance', 985]].forEach(a => txx(g, a[0], a[1], 308, 'bold 18px Arial', '#fff', 'center'));
       L.forEach((r, i) => {
@@ -7626,7 +7628,7 @@
     }
     function regReport() {
       const S = regStats([REG_HOY]), M = zMetas(), p = REG_HOY.split('-');
-      let t = `📋 REPORTE DIARIO ${p[2]}-${p[1]}-${p[0]} · Facturación ${zMesTxt(REG_MES)}\n${DATA.vendedor}\n\n✅ Compraron: ${S.si} · ❌ No compraron: ${S.no}\n\n📦 SEGUIMIENTO Y META DE COBERTURA (${M.N} clientes · quedan ${M.S.left} días hábiles)\n`;
+      let t = `📋 REPORTE DIARIO ${p[2]}-${p[1]}-${p[0]} · Facturación ${zMesTxt(REG_MES)}\n${DATA.vendedor}\n\n📦 SEGUIMIENTO Y META DE COBERTURA (${M.N} clientes · quedan ${M.S.left} días hábiles)\n`;
       M.rows.forEach(r => { const h = zSK(S, r.n); t += `• ${r.n}${r.p != null ? ' (' + String(r.p).replace('.', ',') + '%)' : ''}: hoy ${h[0]} compró / ${h[1]} marcado · mes ${r.v}${r.p != null ? '/' + r.meta + ' · faltan ' + r.falt + ' · hoy necesitas ' + r.dia : ''}\n`; });
       const F = (PR.F || []).filter(n => zSK(S, n)[0] || zSK(S, n)[1]);
       if (F.length) { t += `\n🎯 FOCOS DEL MES (hoy compró / marcado)\n`; F.forEach(n => { const h = zSK(S, n); t += `• ${n}: ${h[0]} / ${h[1]}\n`; }); }
@@ -7852,6 +7854,318 @@
     })();
     // Refrescar con las reglas nuevas
     try { DATA.clientes.forEach(actApply); weekBanner(); } catch (e) { console.error(e); }
+  </script>
+
+  <script>
+    // ===================== v14: INICIAR RUTA — navegación por GPS a los clientes del día (pensada también para vendedores de reemplazo) =====================
+    const zNavDays = ['LU', 'MA', 'MI', 'JU', 'VI', 'SA'];
+    const zNavDayName = { LU: 'Lunes', MA: 'Martes', MI: 'Miércoles', JU: 'Jueves', VI: 'Viernes', SA: 'Sábado' };
+    const zNavKey = 'rm_nav_v1_' + REG_HOY;
+    let zNavV = {}; try { zNavV = JSON.parse(localStorage.getItem(zNavKey) || '') || {}; } catch (e) { zNavV = {}; }
+    const zNavSaveV = () => { try { localStorage.setItem(zNavKey, JSON.stringify(zNavV)); } catch (e) {} };
+    const zNav = { day: null, mode: 'near', zoom: 'near', pos: null, acc: null, gpsHead: null, compass: null, watch: null, err: '', sel: null, lastR: 0, lastPos: null, wake: null, showV: false, showN: false, pts: [], timer: null };
+    (function () { const d = ['DO', 'LU', 'MA', 'MI', 'JU', 'VI', 'SA'][new Date().getDay()]; zNav.day = zNavDays.includes(d) ? d : 'LU'; try { zNav.sat = localStorage.getItem('rm_nav_sat') !== '0'; } catch (e) { zNav.sat = true; } zNav.zOff = 0; })();
+
+    // ---- Geometría ----
+    const zRad = x => x * Math.PI / 180;
+    function zDist(a, b) { const R = 6371000, dLa = zRad(b.lat - a.lat), dLo = zRad(b.lng - a.lng), s = Math.sin(dLa / 2) ** 2 + Math.cos(zRad(a.lat)) * Math.cos(zRad(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(s)); }
+    function zBear(a, b) { const y = Math.sin(zRad(b.lng - a.lng)) * Math.cos(zRad(b.lat)), x = Math.cos(zRad(a.lat)) * Math.sin(zRad(b.lat)) - Math.sin(zRad(a.lat)) * Math.cos(zRad(b.lat)) * Math.cos(zRad(b.lng - a.lng)); return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; }
+    const zCard8 = b => ['el norte', 'el noreste', 'el este', 'el sureste', 'el sur', 'el suroeste', 'el oeste', 'el noroeste'][Math.round(b / 45) % 8];
+    const zFmtD = m => m == null ? '—' : m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',') + ' km';
+    const zHasGps = c => c && isFinite(+c.lat) && isFinite(+c.lng) && Math.abs(+c.lat) > 1 && Math.abs(+c.lng) > 1;
+    const zPt = c => ({ lat: +c.lat, lng: +c.lng });
+    const zHead = () => zNav.compass != null ? zNav.compass : zNav.gpsHead;
+
+    // ---- Clientes del día ----
+    const zNavInDay = (c, d) => String(c.ruta || '').toUpperCase().split(/[^A-Z]+/).includes(d);
+    function zNavVisited(c) { if (zNavV[c.cod]) return true; const r = REG[c.cod]; return !!(r && (r.st || Object.keys(r.k || {}).length || Object.keys(r.x || {}).length)); }
+    const zSeq = c => c.seq != null && c.seq !== '' ? +c.seq : 1e9;
+    function zNavData() {
+      zGpsApply();
+      const all = DATA.clientes.filter(c => zNavInDay(c, zNav.day)), gps = all.filter(zHasGps), sin = all.filter(c => !zHasGps(c));
+      const vis = gps.filter(zNavVisited), pend = gps.filter(c => !zNavVisited(c)), p = zNav.pos;
+      pend.forEach(c => { c._d = p ? zDist(p, zPt(c)) : null; });
+      vis.forEach(c => { c._d = p ? zDist(p, zPt(c)) : null; });
+      let order;
+      if (zNav.mode === 'near' && p) {
+        // Recorrido sugerido: siempre al más cercano desde donde quedaste
+        const left = pend.slice(); order = []; let cur = p;
+        while (left.length) { let bi = 0, bd = Infinity; left.forEach((c, i) => { const d = zDist(cur, zPt(c)); if (d < bd) { bd = d; bi = i; } }); const c = left.splice(bi, 1)[0]; order.push(c); cur = zPt(c); }
+      } else order = pend.slice().sort((a, b) => zSeq(a) - zSeq(b));
+      let tgt = zNav.sel ? order.find(c => String(c.cod) === String(zNav.sel)) : null; if (!tgt) { zNav.sel = null; tgt = order[0] || null; }
+      return { all, gps, sin, vis, pend, order, tgt };
+    }
+
+    // ---- GPS en vivo, brújula y pantalla encendida ----
+    function zNavStart() {
+      if (zNav.watch == null && navigator.geolocation) {
+        zNav.err = '';
+        zNav.watch = navigator.geolocation.watchPosition(pos => {
+          const k = pos.coords; zNav.pos = { lat: k.latitude, lng: k.longitude }; zNav.acc = Math.round(k.accuracy || 0); zNav.err = '';
+          if (k.heading != null && !isNaN(k.heading) && (k.speed || 0) > 1.5) zNav.gpsHead = k.heading;
+          const moved = !zNav.lastPos || zDist(zNav.lastPos, zNav.pos) > 8, now = Date.now();
+          if (moved || now - zNav.lastR > 4000) { zNav.lastPos = zNav.pos; zNavRender(); }
+        }, err => { zNav.err = err && err.code === 1 ? 'perm' : 'nosignal'; zNavRender(); }, { enableHighAccuracy: true, maximumAge: 4000, timeout: 30000 });
+      }
+      if (!zNav._ori) {
+        zNav._ori = true;
+        const onAbs = e => { if (e.absolute && e.alpha != null) { zNav.compass = (360 - e.alpha) % 360; zNavHeadTick(); } };
+        const onIos = e => { if (e.webkitCompassHeading != null) { zNav.compass = e.webkitCompassHeading; zNavHeadTick(); } };
+        window.addEventListener('deviceorientationabsolute', onAbs, true); window.addEventListener('deviceorientation', onIos, true);
+      }
+      try { if (navigator.wakeLock && !zNav.wake) navigator.wakeLock.request('screen').then(w => { zNav.wake = w; w.addEventListener('release', () => { zNav.wake = null; }); }).catch(() => {}); } catch (e) {}
+    }
+    function zNavStop() {
+      if (zNav.watch != null) { try { navigator.geolocation.clearWatch(zNav.watch); } catch (e) {} zNav.watch = null; }
+      try { if (zNav.wake) { zNav.wake.release(); zNav.wake = null; } } catch (e) {}
+    }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && currentScreenId === 'screen-nav') zNavStart(); });
+    let zHeadT = 0;
+    function zNavHeadTick() {
+      const now = Date.now(); if (now - zHeadT < 150 || currentScreenId !== 'screen-nav') return; zHeadT = now;
+      const a = document.getElementById('nav-arrow'); if (a && a.dataset.b != null) { const h = zHead(); a.style.transform = `rotate(${(+a.dataset.b - (h || 0) + 360) % 360}deg)`; const l = document.getElementById('nav-arrow-l'); if (l) l.textContent = h != null ? 'Sigue la flecha' : 'Norte arriba'; }
+      zNavDraw();
+    }
+
+    // ---- Pantalla ----
+    const zNavScreen = document.createElement('div'); zNavScreen.id = 'screen-nav'; zNavScreen.className = 'screen'; document.body.insertBefore(zNavScreen, document.getElementById('geo-modal'));
+    function zNavRender() {
+      zNav.lastR = Date.now(); if (currentScreenId !== 'screen-nav') return;
+      const D = zNavData(), p = zNav.pos, t = D.tgt, cnt = d => DATA.clientes.filter(c => zNavInDay(c, d)).length;
+      const gpsTxt = zNav.err === 'perm' ? '<span style="color:#b91c1c">⚠️ Sin permiso de ubicación: actívala y permite que Chrome la use</span>' : zNav.err === 'nosignal' && !p ? '<span style="color:#b45309">🛰️ Sin señal GPS todavía… sal del local o espera unos segundos</span>' : p ? `🟢 GPS activo · precisión ±${zNav.acc} m` : '🛰️ Buscando tu ubicación…';
+      const needCompass = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function' && zNav.compass == null;
+      let tg = '';
+      if (!D.all.length) tg = `<div class="z-sub" style="margin:0">No hay clientes en la ruta del ${zNavDayName[zNav.day].toLowerCase()}.</div>`;
+      else if (!D.gps.length) tg = `<div class="nav-empty">📍 Ninguno de los ${D.all.length} clientes del ${zNavDayName[zNav.day].toLowerCase()} tiene ubicación todavía.<br><span>Al visitar cada cliente, abre su ficha y toca <b>Marcar ubicación</b>. Desde ese momento aparecerá aquí.</span></div>`;
+      else if (!t) tg = `<div class="nav-done">🎉 ¡Ruta del ${zNavDayName[zNav.day].toLowerCase()} completa!<br><span>Visitaste los ${D.gps.length} clientes con GPS.</span></div>`;
+      else {
+        const d = p ? zDist(p, zPt(t)) : null, b = p ? zBear(p, zPt(t)) : null, h = zHead(), rot = b != null ? (b - (h || 0) + 360) % 360 : 0;
+        const near = d != null && d <= Math.max(70, (zNav.acc || 0) + 25), i = D.order.indexOf(t), nx = D.order[i + 1];
+        const dir = [t.dir, t.com].filter(Boolean).join(', ');
+        tg = `${near ? `<div class="nav-here">📍 Llegaste a <b>${zEsc(t.nom)}</b></div>` : ''}
+          <div class="nav-lbl">${zNav.sel ? '🎯 CLIENTE ELEGIDO' : zNav.mode === 'near' ? '🎯 MÁS CERCANO' : '🔢 SIGUIENTE EN LA RUTA'} · ${D.pend.length} por visitar</div>
+          <div class="nav-tg"><div class="nav-tg-i"><div class="nav-nm">${zEsc(t.nom)}</div><div class="z-sub" style="margin-top:2px">${zEsc(dir || 'Sin dirección')}${t.seq != null ? ' · N° ' + t.seq + ' en ruta' : ''}</div>
+            <div class="nav-dist">${d != null ? zFmtD(d) : '—'}</div><div class="z-sub" style="margin-top:0">${d != null ? 'en línea recta, hacia ' + zCard8(b) : 'esperando tu ubicación'}</div></div>
+            ${b != null ? `<div class="nav-arw-w"><div id="nav-arrow" data-b="${b.toFixed(1)}" class="nav-arw" style="transform:rotate(${rot}deg)">➤</div><div id="nav-arrow-l" class="nav-arw-l">${h != null ? 'Sigue la flecha' : 'Norte arriba'}</div></div>` : ''}</div>
+          <div class="nav-btns"><a class="nav-b waze" href="https://waze.com/ul?ll=${t.lat},${t.lng}&navigate=yes" target="_blank" rel="noopener">🚗 Waze</a><a class="nav-b gmap" href="https://www.google.com/maps/dir/?api=1&destination=${t.lat},${t.lng}&travelmode=driving" target="_blank" rel="noopener">🗺️ Maps</a></div>
+          <div class="nav-btns"><button class="nav-b" data-n="ficha" data-c="${t.cod}">📋 Abrir ficha</button><button class="nav-b ok" data-n="vis" data-c="${t.cod}">✅ Ya lo visité</button></div>
+          ${nx ? `<div class="z-sub" style="margin-top:8px">Después: <b>${zEsc(nx.nom)}</b> · a ${zFmtD(zDist(zPt(t), zPt(nx)))} de este</div>` : ''}`;
+      }
+      const li = D.order.map((c, i) => `<div class="nav-li ${t && c === t ? 'on' : ''}" data-n="sel" data-c="${c.cod}"><span class="nav-n">${i + 1}</span><div class="nav-li-t"><b>${zEsc(c.nom)}</b><span>${zEsc(c.com || '')}${c.seq != null ? ' · N° ' + c.seq : ''}</span></div><span class="nav-li-d">${zFmtD(c._d)}</span><button class="nav-mini" data-n="ficha" data-c="${c.cod}">Ficha</button></div>`).join('');
+      const vl = D.vis.map(c => `<div class="nav-li v"><span class="nav-n">✓</span><div class="nav-li-t"><b>${zEsc(c.nom)}</b><span>${zEsc(c.com || '')}</span></div>${zNavV[c.cod] ? `<button class="nav-mini" data-n="unvis" data-c="${c.cod}">Desmarcar</button>` : '<span class="nav-li-d">registrado</span>'}</div>`).join('');
+      const sl = D.sin.map(c => `<div class="nav-li" data-n="ficha" data-c="${c.cod}"><span class="nav-n">📍</span><div class="nav-li-t"><b>${zEsc(c.nom)}</b><span>${zEsc([c.dir, c.com].filter(Boolean).join(', '))}</span></div><span class="nav-li-d">${zNavVisited(c) ? '✓' : ''}</span></div>`).join('');
+      zNavScreen.innerHTML = `<div class="z-h">🧭 Iniciar ruta</div>
+        <div class="z-card"><div class="nav-days">${zNavDays.map(d => { const n = cnt(d); return n || d === zNav.day ? `<button class="nav-day ${d === zNav.day ? 'on' : ''}" data-n="day" data-d="${d}">${zNavDayName[d].slice(0, 3)}<span>${n}</span></button>` : ''; }).join('')}</div>
+          <div class="nav-seg"><button class="${zNav.mode === 'near' ? 'on' : ''}" data-n="mode" data-m="near">🎯 Más cercano</button><button class="${zNav.mode === 'seq' ? 'on' : ''}" data-n="mode" data-m="seq">🔢 Orden de ruta</button></div>
+          <div class="z-sub">${gpsTxt}</div>${needCompass ? '<button class="nav-mini" data-n="compass" style="margin-top:8px">🧭 Activar brújula</button>' : ''}
+          <div class="nav-prog"><div><b>${D.vis.length}</b> visitados</div><div><b>${D.pend.length}</b> por visitar</div><div><b>${D.sin.length}</b> sin GPS</div></div></div>
+        <div class="z-card nav-card">${tg}</div>
+        ${D.gps.length ? `<div class="z-card" style="padding:10px"><div class="nav-maph"><b>🗺️ Mapa de la ruta</b><div class="nav-seg sm"><button class="${zNav.zoom === 'near' ? 'on' : ''}" data-n="zoom" data-z="near">Cerca</button><button class="${zNav.zoom === 'all' ? 'on' : ''}" data-n="zoom" data-z="all">Todo el día</button></div></div>
+          <div class="nav-zb"><button class="${zNav.sat !== false ? 'on' : ''}" data-n="sat" data-v="1">🛰️ Satélite</button><button class="${zNav.sat === false ? 'on' : ''}" data-n="sat" data-v="0">📡 Radar</button><button data-n="zin" style="flex:0 0 46px">＋</button><button data-n="zout" style="flex:0 0 46px">－</button></div><div style="height:8px"></div>
+          <canvas id="nav-cv"></canvas><div class="nav-leg"><span><i style="background:#2563eb"></i>Tú</span><span><i style="background:#dc2626"></i>Destino</span><span><i style="background:#f59e0b"></i>Por visitar</span><span><i style="background:#16a34a"></i>Visitado</span></div><div class="z-hint" style="margin-top:4px">Toca un punto para elegir ese cliente. El satélite necesita internet; sin señal el mapa sigue funcionando en modo radar.</div></div>` : ''}
+        ${D.order.length ? `<div class="z-card"><div class="nav-maph"><b>📋 Por visitar (${D.order.length})</b></div><div class="z-hint" style="margin:0 0 6px">${zNav.mode === 'near' && p ? 'Ordenados para ir siempre al más cercano desde donde estás.' : 'Ordenados según el orden de la ruta.'} Toca uno para ir a ese.</div>${li}
+          <button class="nav-b gmap" data-n="full" style="width:100%;margin-top:10px">🗺️ Ver los próximos ${Math.min(10, D.order.length)} en Google Maps</button></div>` : ''}
+        ${D.vis.length ? `<div class="z-card"><div class="nav-maph" data-n="togv"><b>✅ Visitados hoy (${D.vis.length})</b><span class="z-sub" style="margin:0">${zNav.showV ? 'Ocultar ▲' : 'Ver ▼'}</span></div>${zNav.showV ? vl : ''}</div>` : ''}
+        ${D.sin.length ? `<div class="z-card"><div class="nav-maph" data-n="togn"><b>📍 Sin ubicación (${D.sin.length})</b><span class="z-sub" style="margin:0">${zNav.showN ? 'Ocultar ▲' : 'Ver ▼'}</span></div>${zNav.showN ? `<div class="z-hint" style="margin:0 0 6px">Ábrelos y toca <b>Marcar ubicación</b> estando en el local.</div>${sl}` : ''}</div>` : ''}`;
+      zNav.D = D; zNavDraw();
+    }
+
+    // ---- Mapa: satélite (con internet) o radar (sin internet), proyección Web Mercator ----
+    const zTiles = {}; let zTileT = 0;
+    function zTile(url) { let im = zTiles[url]; if (!im) { im = new Image(); im.onload = () => { im._ok = 1; clearTimeout(zTileT); zTileT = setTimeout(zNavDraw, 80); }; im.onerror = () => { im._err = 1; clearTimeout(zTileT); zTileT = setTimeout(zNavDraw, 200); }; im.src = url; zTiles[url] = im; } return im; }
+    const zWX = (lng, z) => (lng + 180) / 360 * 256 * Math.pow(2, z);
+    const zWY = (lat, z) => { const s = Math.sin(zRad(lat)); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * Math.pow(2, z); };
+    function zNavDraw() {
+      const cv = document.getElementById('nav-cv'), D = zNav.D; if (!cv || !D) return;
+      const W = cv.clientWidth || 340, H = Math.round(Math.min(380, W * 0.95)), dpr = window.devicePixelRatio || 1;
+      if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px'; }
+      const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const p = zNav.pos, t = D.tgt, fit = [];
+      if (zNav.zoom === 'near') { if (p) fit.push(p); if (t) fit.push(zPt(t)); D.order.slice(0, 5).forEach(c => fit.push(zPt(c))); if (fit.length < 2) D.gps.forEach(c => fit.push(zPt(c))); }
+      else { D.gps.forEach(c => fit.push(zPt(c))); if (p) fit.push(p); }
+      if (!fit.length) return;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      fit.forEach(q => { const x = zWX(q.lng, 0), y = zWY(q.lat, 0); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+      const pad = 42; let zf = Math.log2(Math.min((W - 2 * pad) / Math.max(x1 - x0, 1e-9), (H - 2 * pad) / Math.max(y1 - y0, 1e-9)));
+      zf = Math.min(18, Math.max(3, zf)) + (zNav.zOff || 0); zf = Math.min(19.5, Math.max(3, zf));
+      const z = Math.min(19, Math.floor(zf)), k = Math.pow(2, zf - z), cX = (x0 + x1) / 2 * Math.pow(2, z), cY = (y0 + y1) / 2 * Math.pow(2, z);
+      const scr = q => ({ x: W / 2 + (zWX(q.lng, z) - cX) * k, y: H / 2 + (zWY(q.lat, z) - cY) * k });
+      const sat = zNav.sat !== false;
+      g.fillStyle = '#0f1b2d'; g.fillRect(0, 0, W, H);
+      let shown = 0, need = 0;
+      if (sat) {
+        const n = Math.pow(2, z), ta = Math.floor((cX - W / 2 / k) / 256), tb = Math.floor((cX + W / 2 / k) / 256), ua = Math.floor((cY - H / 2 / k) / 256), ub = Math.floor((cY + H / 2 / k) / 256);
+        const layer = base => { for (let tx = ta; tx <= tb; tx++) for (let ty = ua; ty <= ub; ty++) { if (ty < 0 || ty >= n) continue; const xw = ((tx % n) + n) % n, im = zTile(base + z + '/' + ty + '/' + xw); if (base.indexOf('World_Imagery') > 0) need++; if (im._ok) { g.drawImage(im, W / 2 + (tx * 256 - cX) * k, H / 2 + (ty * 256 - cY) * k, 256 * k + 0.6, 256 * k + 0.6); if (base.indexOf('World_Imagery') > 0) shown++; } } };
+        layer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/');
+        layer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/');
+        layer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/');
+      }
+      const onSat = sat && shown > 0;
+      // anillos de distancia (en metros reales)
+      const o = p || { lat: (fit[0].lat), lng: fit[0].lng }, mpp = 156543.03392 * Math.cos(zRad(o.lat)) / Math.pow(2, zf), s = 1 / mpp;
+      const ctr = p ? scr(p) : { x: W / 2, y: H / 2 }, steps = [50, 100, 250, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
+      const step = steps.find(v => v * s > Math.min(W, H) / 5) || 100000;
+      g.strokeStyle = onSat ? 'rgba(255,255,255,.35)' : 'rgba(148,163,184,.22)'; g.lineWidth = 1; g.font = 'bold 10px Arial';
+      for (let r = 1; r <= 4; r++) { const R = step * r * s; g.beginPath(); g.arc(ctr.x, ctr.y, R, 0, Math.PI * 2); g.stroke(); const lx = ctr.x + R * 0.7071 + 3, ly = ctr.y - R * 0.7071 - 2; g.lineWidth = 3; g.strokeStyle = 'rgba(15,27,45,.7)'; g.strokeText(zFmtD(step * r), lx, ly); g.fillStyle = onSat ? '#fff' : 'rgba(148,163,184,.75)'; g.fillText(zFmtD(step * r), lx, ly); g.lineWidth = 1; g.strokeStyle = onSat ? 'rgba(255,255,255,.35)' : 'rgba(148,163,184,.22)'; }
+      g.fillStyle = 'rgba(15,27,45,.75)'; g.fillRect(6, 4, 34, 18); g.fillStyle = '#fff'; g.font = 'bold 12px Arial'; g.fillText('N ↑', 10, 17);
+      zNav.pts = [];
+      if (p && t) { const a = scr(p), b = scr(zPt(t)); g.setLineDash([7, 5]); g.strokeStyle = 'rgba(239,68,68,.95)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.setLineDash([]); }
+      const dot = (c, col, r) => { const q = scr(zPt(c)); if (q.x < -20 || q.x > W + 20 || q.y < -20 || q.y > H + 20) return; g.fillStyle = col; g.beginPath(); g.arc(q.x, q.y, r, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.8; g.stroke(); zNav.pts.push({ x: q.x, y: q.y, c }); return q; };
+      const label = (txt, x, y, col) => { g.font = 'bold 11px Arial'; const tw = g.measureText(txt).width, lx = Math.min(Math.max(x - tw / 2, 4), W - tw - 4); g.fillStyle = 'rgba(15,27,45,.85)'; g.fillRect(lx - 3, y - 11, tw + 6, 15); g.fillStyle = col || '#fff'; g.fillText(txt, lx, y); };
+      D.vis.forEach(c => dot(c, '#16a34a', 5.5));
+      D.order.forEach((c, i) => { if (c !== t) { const q = dot(c, '#f59e0b', 6.5); if (q && i < 9 && zNav.zoom === 'near') label(String(i + 1), q.x + 10, q.y - 6, '#fde68a'); } });
+      if (t) { const q = dot(t, '#dc2626', 9); if (q) { g.strokeStyle = 'rgba(220,38,38,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(q.x, q.y, 15, 0, Math.PI * 2); g.stroke(); label(t.nom.length > 24 ? t.nom.slice(0, 23) + '…' : t.nom, q.x, q.y > 34 ? q.y - 20 : q.y + 30); } }
+      if (p) {
+        const q = scr(p), ar = (zNav.acc || 0) * s; if (ar > 8) { g.fillStyle = 'rgba(37,99,235,.18)'; g.beginPath(); g.arc(q.x, q.y, Math.min(ar, 140), 0, Math.PI * 2); g.fill(); }
+        const h = zHead(); if (h != null) { g.fillStyle = 'rgba(96,165,250,.5)'; g.beginPath(); g.moveTo(q.x, q.y); g.arc(q.x, q.y, 32, zRad(h - 90 - 28), zRad(h - 90 + 28)); g.closePath(); g.fill(); }
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(q.x, q.y, 9.5, 0, Math.PI * 2); g.fill(); g.fillStyle = '#2563eb'; g.beginPath(); g.arc(q.x, q.y, 7, 0, Math.PI * 2); g.fill();
+      } else { g.fillStyle = 'rgba(15,27,45,.75)'; g.fillRect(4, H - 24, 160, 18); g.fillStyle = '#e2e8f0'; g.font = '12px Arial'; g.fillText('Esperando tu ubicación…', 8, H - 10); }
+      g.font = '9px Arial'; if (onSat) { g.fillStyle = 'rgba(15,27,45,.7)'; g.fillRect(W - 92, H - 15, 90, 13); g.fillStyle = '#fff'; g.fillText('Imágenes © Esri', W - 88, H - 5); }
+      else if (sat && need && Object.values(zTiles).some(i => i._err)) { g.fillStyle = 'rgba(15,27,45,.8)'; g.fillRect(W - 170, H - 17, 168, 15); g.fillStyle = '#fde68a'; g.font = 'bold 10px Arial'; g.fillText('Sin internet: vista radar', W - 164, H - 6); }
+    }
+
+    // ---- Acciones ----
+    zNavScreen.addEventListener('click', e => {
+      const cvEl = e.target.closest('#nav-cv');
+      if (cvEl) { const r = cvEl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, bd = 26; zNav.pts.forEach(q => { const d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; best = q; } }); if (best && !zNavVisited(best.c)) { zNav.sel = best.c.cod; zNavRender(); window.scrollTo({ top: 0, behavior: 'smooth' }); } return; }
+      const b = e.target.closest('[data-n]'); if (!b) return; const n = b.dataset.n, cod = b.dataset.c, C = () => DATA.clientes.find(x => String(x.cod) === String(cod));
+      if (n === 'ficha') { e.stopPropagation(); const c = C(); if (c) openClientDetail(c.cod); return; }
+      if (n === 'day') { zNav.day = b.dataset.d; zNav.sel = null; zNav.zOff = 0; }
+      if (n === 'mode') { zNav.mode = b.dataset.m; zNav.sel = null; }
+      if (n === 'zoom') { zNav.zoom = b.dataset.z; zNav.zOff = 0; }
+      if (n === 'sat') { zNav.sat = b.dataset.v === '1'; try { localStorage.setItem('rm_nav_sat', zNav.sat ? '1' : '0'); } catch (x) {} }
+      if (n === 'zin') zNav.zOff = Math.min(4, (zNav.zOff || 0) + 1);
+      if (n === 'zout') zNav.zOff = Math.max(-6, (zNav.zOff || 0) - 1);
+      if (n === 'sel') { zNav.sel = cod; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      if (n === 'vis') { zNavV[cod] = 1; zNavSaveV(); zNav.sel = null; mostrarToastSalir('✅ Marcado como visitado'); }
+      if (n === 'unvis') { delete zNavV[cod]; zNavSaveV(); }
+      if (n === 'togv') zNav.showV = !zNav.showV;
+      if (n === 'togn') zNav.showN = !zNav.showN;
+      if (n === 'compass') { try { DeviceOrientationEvent.requestPermission().then(() => zNavStart()).catch(() => {}); } catch (x) {} return; }
+      if (n === 'full') { const L = (zNav.D && zNav.D.order || []).slice(0, 10); if (!L.length) return; const last = L[L.length - 1], wp = L.slice(0, -1).map(c => c.lat + ',' + c.lng).join('|'); let u = 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + last.lat + ',' + last.lng; if (wp) u += '&waypoints=' + encodeURIComponent(wp); if (zNav.pos) u += '&origin=' + zNav.pos.lat + ',' + zNav.pos.lng; window.open(u, '_blank'); return; }
+      zNavRender();
+    });
+    window.addEventListener('resize', () => { if (currentScreenId === 'screen-nav') zNavDraw(); });
+
+    // ---- Botón en la barra inferior ----
+    (function () {
+      const nav = document.getElementById('tabbar'); if (!nav) return;
+      const b = document.createElement('button'); b.dataset.t = 'nav'; b.className = 'z-navb';
+      b.innerHTML = '<span class="z-navc"><svg viewBox="0 0 24 24"><path d="M12 2l7 19-7-4-7 4z"/></svg></span>Iniciar ruta';
+      nav.insertBefore(b, nav.querySelector('[data-t=rep]'));
+      b.addEventListener('click', () => { if (currentScreenId === 'screen-nav') { zNavRender(); window.scrollTo({ top: 0, behavior: 'smooth' }); } else switchScreen('screen-nav'); });
+      const ss = switchScreen; switchScreen = function (id, push) {
+        if (id === 'screen-nav') { zNavStart(); }
+        else if (id !== 'screen-detail') zNavStop();
+        ss(id, push);
+        b.classList.toggle('on', currentScreenId === 'screen-nav');
+        if (currentScreenId === 'screen-nav') zNavRender();
+      };
+    })();
+
+    // ---- Estilos v14 ----
+    (function () {
+      const s = document.createElement('style'); s.textContent = `
+      #tabbar button{font-size:.58rem!important}#tabbar svg{width:20px!important;height:20px!important}
+      #tabbar .z-navb{position:relative;color:#fff!important;font-weight:800}
+      .z-navc{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-22px auto 1px;border-radius:50%;background:linear-gradient(135deg,#16a34a,#0d9488);box-shadow:0 4px 14px rgba(13,148,136,.55);border:3px solid var(--t-bg,#0f1522)}
+      .z-navc svg{width:22px!important;height:22px!important;fill:#fff!important;stroke:none!important}
+      #tabbar .z-navb.on .z-navc{background:linear-gradient(135deg,#22c55e,#14b8a6)}
+      #tabbar .z-navb,#tabbar .z-navb.on{background:transparent!important;box-shadow:none!important}#tabbar .z-navb.on{color:#5eead4!important}
+      .nav-days{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+      .nav-day{flex:1;min-width:52px;border:1.5px solid #d5dce2;background:#fff;border-radius:12px;padding:6px 2px;font-weight:800;font-size:.8rem;color:#17212b;display:flex;flex-direction:column;align-items:center}
+      .nav-day span{font-size:.68rem;color:#7b8794;font-weight:700}.nav-day.on{background:#0d9488;border-color:#0d9488;color:#fff}.nav-day.on span{color:#ccfbf1}
+      .nav-seg{display:flex;background:#eef2f5;border-radius:12px;padding:3px;gap:3px;margin-top:10px}.nav-seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 4px;font-weight:800;font-size:.8rem;color:#5d6976}
+      .nav-seg button.on{background:#fff;color:#0f766e;box-shadow:0 1px 3px rgba(0,0,0,.12)}.nav-seg.sm{margin:0}.nav-seg.sm button{padding:5px 10px;font-size:.72rem}
+      .nav-prog{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.nav-prog div{background:#f5f8f7;border-radius:10px;text-align:center;padding:6px 2px;font-size:.68rem;font-weight:700;color:#7b8794}.nav-prog b{display:block;font-size:1.1rem;color:#17212b}
+      .nav-card{border:2px solid #0d9488}
+      .nav-lbl{font-size:.7rem;font-weight:900;color:#0f766e;letter-spacing:.03em}
+      .nav-tg{display:flex;gap:10px;align-items:center;margin-top:6px}.nav-tg-i{flex:1;min-width:0}.nav-nm{font-size:1.15rem;font-weight:900;line-height:1.2}
+      .nav-dist{font-size:2.1rem;font-weight:900;color:#0f766e;line-height:1.1;margin-top:6px}
+      .nav-arw-w{flex-shrink:0;text-align:center;width:86px}.nav-arw{width:74px;height:74px;margin:0 auto;border-radius:50%;background:#0d9488;color:#fff;font-size:2.3rem;display:flex;align-items:center;justify-content:center;transition:transform .25s ease;box-shadow:0 4px 12px rgba(13,148,136,.4)}
+      .nav-arw{transform-origin:50% 50%}.nav-arw::before{content:''}.nav-arw-l{font-size:.62rem;font-weight:800;color:#7b8794;margin-top:4px}
+      #nav-arrow{line-height:1}#nav-arrow{rotate:-90deg}
+      .nav-btns{display:flex;gap:8px;margin-top:10px}.nav-b{flex:1;min-height:46px;border-radius:14px;border:1.5px solid #d5dce2;background:#fff;font-weight:800;font-size:.88rem;color:#17212b;display:flex;align-items:center;justify-content:center;text-decoration:none;padding:0 8px}
+      .nav-b.waze{background:#33ccff;border-color:#33ccff;color:#062c3b}.nav-b.gmap{background:#1a73e8;border-color:#1a73e8;color:#fff}.nav-b.ok{background:#16a34a;border-color:#16a34a;color:#fff}
+      .nav-here{background:#dcfce7;color:#166534;border-radius:12px;padding:10px;font-weight:700;margin-bottom:10px;font-size:.9rem}
+      .nav-done,.nav-empty{text-align:center;font-weight:900;font-size:1.05rem;padding:14px 6px}.nav-done span,.nav-empty span{display:block;font-weight:600;font-size:.8rem;color:#5d6976;margin-top:6px}
+      .nav-maph{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;cursor:pointer}
+      #nav-cv{width:100%;display:block;border-radius:14px;touch-action:manipulation}
+      .nav-leg{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:.68rem;font-weight:700;color:#5d6976}.nav-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+      .nav-li{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid #edf2f1;cursor:pointer}.nav-li:last-child{border-bottom:0}.nav-li.on{background:#f0fdfa;border-radius:10px}
+      .nav-n{width:26px;height:26px;border-radius:50%;background:#fef3c7;color:#92400e;font-weight:900;font-size:.75rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}.nav-li.v .nav-n{background:#dcfce7;color:#166534}.nav-li.on .nav-n{background:#dc2626;color:#fff}
+      .nav-li-t{flex:1;min-width:0}.nav-li-t b{display:block;font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nav-li-t span{font-size:.7rem;color:#7b8794;font-weight:600}
+      .nav-li-d{font-weight:900;font-size:.82rem;color:#0f766e;white-space:nowrap}
+      .nav-mini{border:1.5px solid #d5dce2;background:#fff;border-radius:999px;padding:5px 10px;font-size:.72rem;font-weight:800;color:#17212b;flex-shrink:0}`;
+      document.head.appendChild(s);
+    })();
+  </script>
+
+  <script>
+    // ===================== v15: limpieza de productos repetidos + botón para instalar la app =====================
+    (function () {
+      // 1) Productos repetidos en una misma lista (mismo producto escrito distinto, o con y sin marca)
+      const BR = /(sj|lp|win|ln|losnogales)$/;
+      const base = n => zNorm(n).replace(BR, '');
+      const hasBr = n => BR.test(zNorm(n));
+      const moved = [];
+      function dedupe(list) {
+        if (!Array.isArray(list)) return list;
+        const out = [];
+        list.forEach(n => {
+          const same = out.findIndex(x => zNorm(x) === zNorm(n));
+          if (same >= 0) { moved.push([n, out[same]]); return; }
+          const sib = out.findIndex(x => base(x) === base(n) && hasBr(x) !== hasBr(n));
+          if (sib >= 0) { if (hasBr(n)) { moved.push([out[sib], n]); out[sib] = n; } else moved.push([n, out[sib]]); return; }
+          out.push(n);
+        });
+        return out;
+      }
+      try {
+        ['A', 'B', 'F', 'U', 'I', 'H', 'P'].forEach(k => { if (PR[k]) PR[k] = dedupe(PR[k]); });
+        (PR.X || []).forEach(x => { x.p = dedupe(x.p); });
+        if (moved.length) {
+          // pasar lo ya marcado y el % de meta al nombre que se conserva
+          moved.forEach(([from, to]) => {
+            if (zNorm(from) === zNorm(to)) return;
+            Object.keys(MES.days || {}).forEach(d => Object.values(MES.days[d] || {}).forEach(r => {
+              Object.keys(r.k || {}).filter(x => zNorm(x) === zNorm(from)).forEach(x => { const v = r.k[x]; delete r.k[x]; if (zKget(r, to) == null) r.k[to] = v; });
+            }));
+            if (zPCT[zNorm(from)] != null && zPCT[zNorm(to)] == null) zPCT[zNorm(to)] = zPCT[zNorm(from)];
+            delete zPCT[zNorm(from)];
+          });
+          prSave(); zPctSave(); try { localStorage.setItem(MES_KEY, JSON.stringify(MES)); } catch (e) {}
+        }
+      } catch (e) { console.error(e); }
+    })();
+
+    // 2) Instalar la app: botón directo en Android, instrucciones en iPhone
+    let zInstEv = null;
+    const zStandalone = () => { try { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; } catch (e) { return false; } };
+    function zInstShow() {
+      if (zStandalone() || !/^https?:/.test(location.protocol)) return;
+      let b = document.getElementById('z-inst');
+      if (!b) { b = document.createElement('div'); b.id = 'z-inst'; const s = document.getElementById('screen-filter'); if (!s) return; s.insertBefore(b, s.firstChild); b.addEventListener('click', e => { const t = e.target.closest('[data-i]'); if (!t) return; if (t.dataset.i === 'go' && zInstEv) { zInstEv.prompt(); zInstEv.userChoice.finally(() => { zInstEv = null; zInstShow(); }); } if (t.dataset.i === 'x') b.remove(); }); }
+      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      b.innerHTML = `<div class="z-inst"><div class="z-inst-t">📲 Instala la app en tu celular</div>
+        ${zInstEv ? '<div class="z-inst-s">Queda con su ícono en la pantalla de inicio y se abre directo, como cualquier app.</div><button class="z-inst-b" data-i="go">Instalar app</button>'
+        : ios ? '<div class="z-inst-s">Toca el botón <b>Compartir</b> (el cuadrado con la flecha) y luego <b>Agregar a pantalla de inicio</b>.</div>'
+        : '<div class="z-inst-s">Toca el menú <b>⋮</b> de Chrome y luego <b>Instalar app</b> (o <b>Agregar a pantalla de inicio</b>).</div>'}
+        <button class="z-inst-x" data-i="x" aria-label="Cerrar">✕</button></div>`;
+    }
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); zInstEv = e; zInstShow(); });
+    window.addEventListener('appinstalled', () => { zInstEv = null; const b = document.getElementById('z-inst'); if (b) b.remove(); mostrarToastSalir('✅ App instalada. Ábrela desde su ícono.'); });
+    document.addEventListener('DOMContentLoaded', () => setTimeout(zInstShow, 600));
+    (function () {
+      const s = document.createElement('style'); s.textContent = `
+      .z-inst{position:relative;background:linear-gradient(135deg,#16a34a,#0d9488);color:#fff;border-radius:18px;padding:14px 40px 14px 14px;margin:0 0 14px;box-shadow:0 6px 18px rgba(13,148,136,.35)}
+      .z-inst-t{font-weight:900;font-size:1rem}.z-inst-s{font-size:.8rem;margin-top:4px;line-height:1.4;opacity:.95}
+      .z-inst-b{margin-top:10px;background:#fff;color:#0f766e;border:0;border-radius:999px;padding:10px 18px;font-weight:900;font-size:.9rem}
+      .z-inst-x{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:50%;width:28px;height:28px;font-weight:900}
+      .nav-zb{display:flex;gap:6px;margin-top:8px}.nav-zb button{flex:1;min-height:38px;border-radius:12px;border:1.5px solid #d5dce2;background:#fff;font-weight:900;font-size:.85rem;color:#17212b}
+      .nav-zb button.on{background:#0f766e;border-color:#0f766e;color:#fff}`;
+      document.head.appendChild(s);
+    })();
   </script>
 
 </body>
