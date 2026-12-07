@@ -7596,7 +7596,7 @@
     }
 
     // ---- Reportes ----
-    RK.splice(1, 0, ['F', '🎯 Focos']); RK.splice(3, 0, ['U', '🏷 Promo U3M']);
+    // Focos y Promo U3M ya no van en la lista de reportes
     function regImg() {
       const M = zMetas(), hoy = regStats([REG_HOY]), mes = regStats(regDays()), L = M.rows, W = 1080, y0 = 325 + L.length * 50, H = y0 + 290, [cv, g] = mkCv(W, H);
       hdr(g, W, 'REPORTE DE GESTIÓN COMERCIAL', DATA.vendedor, '#17212b', '#2b3d4f');
@@ -7605,16 +7605,16 @@
       txx(g, 'SEGUIMIENTO DIARIO Y META DE COBERTURA', 40, 228, 'bold 26px Arial', '#17212b');
       txx(g, `Clientes de cobertura: ${M.N}  ·  Días hábiles: quedan ${M.S.left} de ${M.S.total}`, 40, 260, '21px Arial', '#5d6976');
       rrr(g, 40, 275, 1000, 50, 12, '#17212b'); txx(g, 'Producto', 60, 308, 'bold 20px Arial', '#fff');
-      [['Hoy', 470], ['Marc.', 548], ['Mes', 626], ['Meta', 712], ['Faltan', 800], ['Hoy nec.', 892], ['Avance', 985]].forEach(a => txx(g, a[0], a[1], 308, 'bold 18px Arial', '#fff', 'center'));
+      [['Hoy', 485], ['Mes', 585], ['Meta', 690], ['Faltan', 790], ['Hoy nec.', 892], ['Avance', 985]].forEach(a => txx(g, a[0], a[1], 308, 'bold 18px Arial', '#fff', 'center'));
       L.forEach((r, i) => {
         const y = 325 + i * 50, h = zSK(hoy, r.n); rrr(g, 40, y, 1000, 50, 0, i % 2 ? '#f5f8f7' : '#fff');
         g.font = '22px Arial'; pnm(g, fitT(g, r.n, 280), 60, y + 33, '22px Arial', '#17212b');
         if (r.p != null) txx(g, String(r.p).replace('.', ',') + '%', 425, y + 33, '18px Arial', '#7b8794', 'right');
         const col = r.av >= 100 ? '#2e9e68' : r.av >= 50 ? '#d97706' : '#dc2626';
-        [[h[0], 470, '#1f7a4f'], [h[1], 548, '#b45309'], [r.v, 626, '#1f7a4f']].forEach(a => txx(g, String(a[0]), a[1], y + 34, 'bold 23px Arial', a[0] ? a[2] : '#c7d0d8', 'center'));
+        [[h[0], 485, '#1f7a4f'], [r.v, 585, '#1f7a4f']].forEach(a => txx(g, String(a[0]), a[1], y + 34, 'bold 23px Arial', a[0] ? a[2] : '#c7d0d8', 'center'));
         if (r.p != null) {
-          txx(g, String(r.meta), 712, y + 34, 'bold 23px Arial', '#17212b', 'center');
-          txx(g, String(r.falt), 800, y + 34, 'bold 23px Arial', r.falt ? '#b91c1c' : '#2e9e68', 'center');
+          txx(g, String(r.meta), 690, y + 34, 'bold 23px Arial', '#17212b', 'center');
+          txx(g, String(r.falt), 790, y + 34, 'bold 23px Arial', r.falt ? '#b91c1c' : '#2e9e68', 'center');
           txx(g, String(r.dia), 892, y + 34, 'bold 23px Arial', r.dia ? '#7c3aed' : '#2e9e68', 'center');
           txx(g, r.av + '%', 985, y + 34, 'bold 23px Arial', col, 'center');
         } else txx(g, 'sin meta', 850, y + 34, '20px Arial', '#a9b3bd', 'center');
@@ -7629,9 +7629,8 @@
     function regReport() {
       const S = regStats([REG_HOY]), M = zMetas(), p = REG_HOY.split('-');
       let t = `📋 REPORTE DIARIO ${p[2]}-${p[1]}-${p[0]} · Facturación ${zMesTxt(REG_MES)}\n${DATA.vendedor}\n\n📦 SEGUIMIENTO Y META DE COBERTURA (${M.N} clientes · quedan ${M.S.left} días hábiles)\n`;
-      M.rows.forEach(r => { const h = zSK(S, r.n); t += `• ${r.n}${r.p != null ? ' (' + String(r.p).replace('.', ',') + '%)' : ''}: hoy ${h[0]} compró / ${h[1]} marcado · mes ${r.v}${r.p != null ? '/' + r.meta + ' · faltan ' + r.falt + ' · hoy necesitas ' + r.dia : ''}\n`; });
-      const F = (PR.F || []).filter(n => zSK(S, n)[0] || zSK(S, n)[1]);
-      if (F.length) { t += `\n🎯 FOCOS DEL MES (hoy compró / marcado)\n`; F.forEach(n => { const h = zSK(S, n); t += `• ${n}: ${h[0]} / ${h[1]}\n`; }); }
+      M.rows.forEach(r => { const h = zSK(S, r.n); t += `• ${r.n}${r.p != null ? ' (' + String(r.p).replace('.', ',') + '%)' : ''}: hoy ${h[0]} · mes ${r.v}${r.p != null ? '/' + r.meta + ' · faltan ' + r.falt + ' · hoy necesitas ' + r.dia : ''}\n`; });
+      // (focos fuera del reporte diario)
       Object.keys(REG).forEach(k => { const r = REG[k]; if (!r.st && !Object.keys(r.k || {}).length) return; const v = Object.keys(r.k).filter(n => r.k[n] === 1), m = Object.keys(r.k).filter(n => r.k[n] === 2); t += `\n${r.st === 'SI' ? '✅' : r.st === 'NO' ? '❌' : '•'} ${r.n || k}` + (v.length ? `\n   Compró: ${v.join(', ')}` : '') + (m.length ? `\n   Ofrecido: ${m.join(', ')}` : ''); });
       return t;
     }
@@ -7780,7 +7779,7 @@
       const old = document.getElementById('tabbar'); if (old) old.remove();
       const ic = { ini: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>', rut: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 000-6H9a3 3 0 010-6h6.5"/>', met: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', foc: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>', rep: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>', aju: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>' };
       const nav = document.createElement('nav'); nav.id = 'tabbar';
-      nav.innerHTML = [['ini', 'Inicio'], ['rut', 'Ruta'], ['met', 'Metas'], ['foc', 'Focos'], ['rep', 'Reportes'], ['aju', 'Ajustes']].map(a => `<button data-t="${a[0]}"><svg viewBox="0 0 24 24">${ic[a[0]]}</svg>${a[1]}</button>`).join('');
+      nav.innerHTML = [['ini', 'Inicio'], ['rut', 'Ruta'], ['met', 'Metas'], ['rep', 'Reportes'], ['aju', 'Ajustes']].map(a => `<button data-t="${a[0]}"><svg viewBox="0 0 24 24">${ic[a[0]]}</svg>${a[1]}</button>`).join('');
       document.body.appendChild(nav);
       const upd = id => nav.querySelectorAll('button').forEach(b => { const t = b.dataset.t; b.classList.toggle('on', (t === 'ini' && (id === 'screen-filter' || id === 'screen-team')) || (t === 'rut' && (id === 'screen-list' || id === 'screen-detail')) || (t === 'met' && id === 'screen-metas') || (t === 'foc' && id === 'screen-focos')); });
       nav.onclick = e => {
@@ -7944,7 +7943,7 @@
         const dir = [t.dir, t.com].filter(Boolean).join(', ');
         tg = `${near ? `<div class="nav-here">📍 Llegaste a <b>${zEsc(t.nom)}</b></div>` : ''}
           <div class="nav-lbl">${zNav.sel ? '🎯 CLIENTE ELEGIDO' : zNav.mode === 'near' ? '🎯 MÁS CERCANO' : '🔢 SIGUIENTE EN LA RUTA'} · ${D.pend.length} por visitar</div>
-          <div class="nav-tg"><div class="nav-tg-i"><div class="nav-nm">${zEsc(t.nom)}</div><div class="z-sub" style="margin-top:2px">${zEsc(dir || 'Sin dirección')}${t.seq != null ? ' · N° ' + t.seq + ' en ruta' : ''}</div>
+          <div class="nav-tg"><div class="nav-tg-i"><div class="nav-nm">${zEsc(t.nom)}</div><div class="z-sub" style="margin-top:2px">${zEsc(dir || 'Sin dirección')}${t.seq != null ? ' · N° ' + t.seq + ' en ruta' : ''}</div>${typeof zNavNoteHtml === 'function' ? zNavNoteHtml(t) : ''}
             <div class="nav-dist">${d != null ? zFmtD(d) : '—'}</div><div class="z-sub" style="margin-top:0">${d != null ? 'en línea recta, hacia ' + zCard8(b) : 'esperando tu ubicación'}</div></div>
             ${b != null ? `<div class="nav-arw-w"><div id="nav-arrow" data-b="${b.toFixed(1)}" class="nav-arw" style="transform:rotate(${rot}deg)">➤</div><div id="nav-arrow-l" class="nav-arw-l">${h != null ? 'Sigue la flecha' : 'Norte arriba'}</div></div>` : ''}</div>
           <div class="nav-btns"><a class="nav-b waze" href="https://waze.com/ul?ll=${t.lat},${t.lng}&navigate=yes" target="_blank" rel="noopener">🚗 Waze</a><a class="nav-b gmap" href="https://www.google.com/maps/dir/?api=1&destination=${t.lat},${t.lng}&travelmode=driving" target="_blank" rel="noopener">🗺️ Maps</a></div>
@@ -8166,6 +8165,346 @@
       .nav-zb button.on{background:#0f766e;border-color:#0f766e;color:#fff}`;
       document.head.appendChild(s);
     })();
+  </script>
+
+  <script>
+    // ===================== v16: NOTA IMPORTANTE por cliente (texto, teléfono, horario especial con alarma) + entrar a la ruta con solo tocar el día =====================
+    let zNotes = {}; try { zNotes = JSON.parse(localStorage.getItem('rm_notes_v1') || '') || {}; } catch (e) { zNotes = {}; }
+    let zNotesSave = () => { try { localStorage.setItem('rm_notes_v1', JSON.stringify(zNotes)); } catch (e) {} };
+    const zDK = ['LU', 'MA', 'MI', 'JU', 'VI', 'SA'], zDN = { LU: 'Lun', MA: 'Mar', MI: 'Mié', JU: 'Jue', VI: 'Vie', SA: 'Sáb' }, zDI = { DO: 0, LU: 1, MA: 2, MI: 3, JU: 4, VI: 5, SA: 6 };
+    const zRouteDays = c => zDK.filter(d => String(c.ruta || '').toUpperCase().split(/[^A-Z]+/).includes(d));
+    const zNoteOf = c => zNotes[c.cod] || null;
+    const zHasNote = c => { const n = zNoteOf(c); return !!(n && (n.t || n.h1 || n.tel)); };
+    const zMin = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
+    const zNoteDays = (c, n) => (n && n.d && n.d.length) ? n.d : (zRouteDays(c).length ? zRouteDays(c) : ['LU', 'MA', 'MI', 'JU', 'VI']);
+    function zHorTxt(c) { const n = zNoteOf(c); if (!n || !n.h1) return ''; return `${n.h1}${n.h2 ? ' a ' + n.h2 : ''} · ${zNoteDays(c, n).map(d => zDN[d]).join(', ')}`; }
+    // ¿Atiende ahora? (solo informativo)
+    function zHorState(c) {
+      const n = zNoteOf(c); if (!n || !n.h1) return null; const now = new Date(), dc = ['DO', 'LU', 'MA', 'MI', 'JU', 'VI', 'SA'][now.getDay()];
+      if (!zNoteDays(c, n).includes(dc)) return null;
+      const m = now.getHours() * 60 + now.getMinutes(), a = zMin(n.h1), b = zMin(n.h2);
+      if (a == null) return null; if (m < a) return { s: 'antes', txt: `🔴 Atiende desde las ${n.h1}` };
+      if (b != null && m > b) return { s: 'despues', txt: `⚫ Ya cerró su horario (${n.h2})` };
+      return { s: 'ok', txt: `🟢 Ahora es su horario${n.h2 ? ' (hasta ' + n.h2 + ')' : ''}` };
+    }
+
+    // ---- Tarjeta en la ficha ----
+    let zNoteEdit = false;
+    function zNoteBox() {
+      let b = document.getElementById('z-note');
+      if (!b) {
+        b = document.createElement('div'); b.id = 'z-note'; const top = document.querySelector('.detail-top-card'); top.insertAdjacentElement('afterend', b);
+        b.addEventListener('click', zNoteClick);
+      }
+      return b;
+    }
+    function zNoteRender() {
+      const c = state.selectedClient; if (!c) return; const b = zNoteBox(), n = zNoteOf(c) || {}, tel = (n.tel || '').trim();
+      if (zNoteEdit) {
+        const days = zNoteDays(c, n);
+        b.innerHTML = `<div class="z-card z-note on"><div class="z-row1"><b>📝 NOTA IMPORTANTE</b></div>
+          <textarea id="zn-t" rows="4" placeholder="Ej: pagar al contado, entregar por el portón de atrás, preguntar por Don Juan…">${zEsc(n.t || '')}</textarea>
+          <label class="zn-l">📞 Teléfono del cliente</label><input id="zn-tel" type="tel" inputmode="tel" placeholder="+56 9 1234 5678" value="${zEsc(tel)}">
+          <label class="zn-l">⏰ Horario especial de atención (opcional)</label>
+          <div class="zn-row"><span>Desde</span><input id="zn-h1" type="time" value="${zEsc(n.h1 || '')}"><span>hasta</span><input id="zn-h2" type="time" value="${zEsc(n.h2 || '')}"></div>
+          <div class="zn-days">${zDK.map(d => `<button class="${days.includes(d) ? 'on' : ''}" data-z="day" data-d="${d}">${zDN[d]}</button>`).join('')}</div>
+          <label class="zn-chk"><input id="zn-al" type="checkbox" ${n.h1 ? (n.al !== false ? 'checked' : '') : 'checked'}> Avisarme <select id="zn-min">${[0, 10, 15, 30, 60].map(m => `<option value="${m}" ${(n.min ?? 15) === m ? 'selected' : ''}>${m ? m + ' min antes' : 'a la hora'}</option>`).join('')}</select></label>
+          <div class="reg-row" style="margin-top:12px"><button class="reg-b" data-z="cancel">Cancelar</button><button class="reg-b si" data-z="save">💾 Guardar</button></div>
+          ${n.t || n.h1 || tel ? '<button class="reg-b" data-z="del" style="width:100%;margin-top:8px;color:#b91c1c">🗑 Borrar nota</button>' : ''}</div>`;
+        return;
+      }
+      const has = zHasNote(c), hs = zHorState(c);
+      b.innerHTML = `<div class="z-card z-note ${has ? 'on' : ''}"><div class="z-row1"><b>📝 NOTA IMPORTANTE</b><button class="nav-mini" data-z="edit">${has ? '✏️ Editar' : '➕ Agregar'}</button></div>
+        ${n.t ? `<div class="zn-txt">${zEsc(n.t)}</div>` : !has ? '<div class="z-sub">Anota detalles del cliente: horario especial, forma de pago, a quién preguntar, dónde descargar…</div>' : ''}
+        ${n.h1 ? `<div class="zn-hor">⏰ <b>Horario especial:</b> ${zEsc(zHorTxt(c))}${n.al !== false ? ` · 🔔 aviso ${n.min ? n.min + ' min antes' : 'a la hora'}` : ''}</div>${hs ? `<div class="zn-st ${hs.s}">${hs.txt}</div>` : ''}
+          <button class="nav-b" data-z="cal" style="width:100%;margin-top:8px;min-height:40px">📅 Poner alarma en el calendario del teléfono</button>` : ''}
+        ${tel ? `<div class="nav-btns"><a class="nav-b" href="tel:${zEsc(tel.replace(/[^\d+]/g, ''))}">📞 Llamar</a><a class="nav-b ok" href="https://wa.me/${zEsc(zWaNum(tel))}" target="_blank" rel="noopener">💬 WhatsApp</a></div><div class="z-sub" style="text-align:center">${zEsc(tel)}</div>` : ''}</div>`;
+    }
+    function zWaNum(t) { let d = String(t).replace(/\D/g, ''); if (d.length === 9 && d[0] === '9') d = '56' + d; if (d.length === 8) d = '569' + d; return d; }
+    let zNoteDaysTmp = null;
+    function zNoteClick(e) {
+      const b = e.target.closest('[data-z]'); if (!b || !state.selectedClient) return; const c = state.selectedClient, a = b.dataset.z;
+      if (a === 'edit') { zNoteEdit = true; zNoteDaysTmp = zNoteDays(c, zNoteOf(c)).slice(); zNoteRender(); const t = document.getElementById('zn-t'); if (t) t.focus(); return; }
+      if (a === 'day') { const d = b.dataset.d; zNoteDaysTmp = zNoteDaysTmp || []; zNoteDaysTmp = zNoteDaysTmp.includes(d) ? zNoteDaysTmp.filter(x => x !== d) : zNoteDaysTmp.concat(d); b.classList.toggle('on'); return; }
+      if (a === 'cancel') { zNoteEdit = false; zNoteRender(); return; }
+      if (a === 'del') { if (confirm('¿Borrar la nota de ' + c.nom + '?')) { delete zNotes[c.cod]; zNotesSave(); zNoteEdit = false; zNoteRender(); zNoteRefreshLists(); } return; }
+      if (a === 'save') {
+        const t = document.getElementById('zn-t').value.trim(), tel = document.getElementById('zn-tel').value.trim(), h1 = document.getElementById('zn-h1').value, h2 = document.getElementById('zn-h2').value;
+        const al = document.getElementById('zn-al').checked, min = +document.getElementById('zn-min').value;
+        if (h1 && h2 && zMin(h2) <= zMin(h1)) { alert('La hora "hasta" debe ser después de la hora "desde".'); return; }
+        const rd = zRouteDays(c), dd = (zNoteDaysTmp || []).slice().sort((x, y) => zDK.indexOf(x) - zDK.indexOf(y));
+        if (!t && !tel && !h1) delete zNotes[c.cod];
+        else zNotes[c.cod] = { t, tel, h1, h2, al, min, d: (dd.length && dd.join() !== rd.join()) ? dd : null, n: c.nom, u: Date.now() };
+        zNotesSave(); zNoteEdit = false; zNoteRender(); zNoteRefreshLists();
+        if (h1 && al) { zAskNotif(); mostrarToastSalir('🔔 Te aviso en la app ' + (min ? min + ' min antes de las ' : 'a las ') + h1); } else mostrarToastSalir('📝 Nota guardada');
+        return;
+      }
+      if (a === 'cal') { zCalendar(c); return; }
+    }
+    function zNoteRefreshLists() { try { if (currentScreenId === 'screen-list') renderClientListPage(); if (currentScreenId === 'screen-nav') zNavRender(); } catch (e) {} }
+    (function () { const o = openClientDetail; openClientDetail = function (cod) { zNoteEdit = false; o(cod); try { zNoteRender(); } catch (e) { console.error(e); } }; })();
+
+    // ---- Alarma en el calendario del teléfono (suena aunque la app esté cerrada) ----
+    function zCalendar(c) {
+      const n = zNoteOf(c); if (!n || !n.h1) return;
+      const days = zNoteDays(c, n), BY = { LU: 'MO', MA: 'TU', MI: 'WE', JU: 'TH', VI: 'FR', SA: 'SA' }, now = new Date();
+      let st = null; for (let i = 0; i < 8 && !st; i++) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i); const dc = ['DO', 'LU', 'MA', 'MI', 'JU', 'VI', 'SA'][d.getDay()]; const [hh, mm] = n.h1.split(':').map(Number); d.setHours(hh, mm, 0, 0); if (days.includes(dc) && d > now) st = d; }
+      if (!st) return; const en = new Date(st.getTime() + ((zMin(n.h2) ?? (zMin(n.h1) + 30)) - zMin(n.h1)) * 60000);
+      const f = d => d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + 'T' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0') + '00';
+      const title = 'Visitar ' + c.nom, loc = [c.dir, c.com].filter(Boolean).join(', '), det = (n.t ? n.t + '\n' : '') + (n.tel ? 'Tel: ' + n.tel + '\n' : '') + 'Horario especial: ' + zHorTxt(c), rr = 'RRULE:FREQ=WEEKLY;BYDAY=' + days.map(d => BY[d]).join(',');
+      if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+        const esc = s => String(s).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, m => '\\' + m);
+        const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CIAL//Seguimiento//ES', 'BEGIN:VEVENT', 'UID:cial-' + c.cod + '-' + Date.now() + '@seguimiento', 'DTSTAMP:' + f(now), 'DTSTART;TZID=America/Santiago:' + f(st), 'DTEND;TZID=America/Santiago:' + f(en), rr, 'SUMMARY:' + esc(title), 'LOCATION:' + esc(loc), 'DESCRIPTION:' + esc(det), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(title), 'TRIGGER:-PT' + (n.min || 0) + 'M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'Alarma_' + String(c.nom).replace(/[^A-Za-z0-9]+/g, '_').slice(0, 30) + '.ics'; document.body.appendChild(a); a.click(); a.remove();
+      } else {
+        const u = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + f(st) + '/' + f(en) + '&ctz=America/Santiago&location=' + encodeURIComponent(loc) + '&details=' + encodeURIComponent(det) + '&recur=' + encodeURIComponent(rr);
+        window.open(u, '_blank');
+      }
+    }
+
+    // ---- Aviso dentro de la app (mientras está abierta o en segundo plano) ----
+    function zAskNotif() { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }
+    const zFiredK = 'rm_alarm_v1_' + zYmd(new Date());
+    let zFired = {}; try { zFired = JSON.parse(localStorage.getItem(zFiredK) || '') || {}; } catch (e) { zFired = {}; }
+    function zAlarmTick() {
+      const now = new Date(), dc = ['DO', 'LU', 'MA', 'MI', 'JU', 'VI', 'SA'][now.getDay()], m = now.getHours() * 60 + now.getMinutes();
+      Object.keys(zNotes).forEach(cod => {
+        const n = zNotes[cod]; if (!n || !n.h1 || n.al === false || zFired[cod]) return; const c = DATA.clientes.find(x => String(x.cod) === String(cod)); if (!c) return;
+        if (!zNoteDays(c, n).includes(dc)) return; const at = zMin(n.h1) - (n.min || 0); if (m < at || m > at + 20) return;
+        if (REG[c.cod] && REG[c.cod].st) return; // ya lo atendiste hoy
+        zFired[cod] = 1; try { localStorage.setItem(zFiredK, JSON.stringify(zFired)); } catch (e) {}
+        zAlarmShow(c, n);
+      });
+    }
+    function zAlarmShow(c, n) {
+      const msg = `${c.nom} atiende ${n.h2 ? 'de ' + n.h1 + ' a ' + n.h2 : 'desde las ' + n.h1}`;
+      try { navigator.vibrate && navigator.vibrate([400, 200, 400, 200, 400]); } catch (e) {}
+      try { const ac = new (window.AudioContext || window.webkitAudioContext)(); [0, 0.35, 0.7].forEach(t => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.value = 0.25; o.connect(g); g.connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 0.22); }); } catch (e) {}
+      try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(r => { if (r) r.showNotification('⏰ Horario especial', { body: msg + (n.t ? '\n' + n.t : ''), tag: 'cial-' + c.cod, icon: 'icon-192.png', vibrate: [300, 100, 300] }); else new Notification('⏰ Horario especial', { body: msg }); }); } catch (e) {}
+      let m = document.getElementById('zal-modal');
+      if (!m) { m = document.createElement('div'); m.id = 'zal-modal'; m.className = 'snd-m'; document.body.appendChild(m); m.onclick = e => { const b = e.target.closest('[data-q]'); if (e.target === m || (b && b.dataset.q === 'x')) m.classList.remove('on'); if (b && b.dataset.q === 'f') { m.classList.remove('on'); openClientDetail(+b.dataset.c || b.dataset.c); } }; }
+      m.innerHTML = `<div class="snd-b"><div class="reg-t">⏰ Horario especial</div><div style="font-size:1.05rem;font-weight:800;margin:6px 0">${zEsc(msg)}</div>${n.t ? `<div class="zn-txt">${zEsc(n.t)}</div>` : ''}
+        <div class="reg-row" style="margin-top:12px"><button class="reg-b" data-q="x">Cerrar</button><button class="reg-b si" data-q="f" data-c="${c.cod}">📋 Abrir ficha</button></div>
+        ${zHasGps(c) ? `<a class="nav-b waze" style="margin-top:8px" href="https://waze.com/ul?ll=${c.lat},${c.lng}&navigate=yes" target="_blank" rel="noopener">🚗 Ir con Waze</a>` : ''}</div>`;
+      m.classList.add('on');
+    }
+    setInterval(zAlarmTick, 30000); setTimeout(zAlarmTick, 4000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') zAlarmTick(); });
+
+    // ---- Marcas de nota/horario en la lista de la ruta ----
+    (function () {
+      const o = renderClientListPage; renderClientListPage = function () {
+        o(); const pg = (state.displayClients || []).slice((state.currentPage - 1) * 10, state.currentPage * 10);
+        document.querySelectorAll('#screen-list .client-card').forEach((card, i) => { const c = pg[i]; if (!c || !zHasNote(c)) return; const n = zNoteOf(c), t = document.createElement('div'); t.className = 'zn-tag'; t.textContent = (n.h1 ? '⏰ ' + n.h1 + (n.h2 ? '–' + n.h2 : '') + '  ' : '') + (n.t ? '📝 ' + (n.t.length > 60 ? n.t.slice(0, 58) + '…' : n.t) : n.tel ? '📞 ' + n.tel : ''); card.appendChild(t); });
+      };
+    })();
+    (function () { const ss = switchScreen; switchScreen = function (id, p) { ss(id, p); if (id === 'screen-list') { try { renderClientListPage(); } catch (e) {} } }; })();
+    function zNavNoteHtml(c) { if (!c || !zHasNote(c)) return ''; const n = zNoteOf(c), hs = zHorState(c); return `<div class="zn-nav">${n.h1 ? `<div>⏰ <b>${zEsc(zHorTxt(c))}</b>${hs ? ' · ' + hs.txt : ''}</div>` : ''}${n.t ? `<div>📝 ${zEsc(n.t)}</div>` : ''}${n.tel ? `<div>📞 <a href="tel:${zEsc(n.tel.replace(/[^\d+]/g, ''))}">${zEsc(n.tel)}</a></div>` : ''}</div>`; }
+
+    // ---- Inicio: tocar el día entra directo a la ruta ----
+    (function () { const o = selectDay; selectDay = function (d) { o(d); try { startRoute(); } catch (e) { console.error(e); } }; })();
+    (function () {
+      const btn = [...document.querySelectorAll('button')].find(b => /VER RUTA DE VISITAS/.test(b.textContent)); if (btn) btn.style.display = 'none';
+      const dg = document.getElementById('day-grid-container'), rg = document.getElementById('relev-grid-container'); if (!dg || !rg) return;
+      const dc = dg.closest('.card'), rc = rg.closest('.card'); if (dc && rc) dc.parentNode.insertBefore(rc, dc);
+      const ds = dc && dc.querySelector('.section-desc'); if (ds) ds.innerHTML = 'Toca el día y entras <b>directo a tu ruta</b>:';
+      const rs = rc && rc.querySelector('.section-desc'); if (rs) rs.textContent = 'Opcional: elige antes un grupo. Si no eliges, verás todos los clientes del día.';
+    })();
+
+    (function () {
+      const s = document.createElement('style'); s.textContent = `
+      .z-note{border:2px dashed #d5dce2}.z-note.on{border:2px solid #f59e0b;background:#fffbeb}
+      .z-note textarea,.z-note input[type=tel]{width:100%;margin-top:8px;padding:12px;border:1.5px solid #d5dce2;border-radius:12px;font-size:1rem;font-family:inherit;box-sizing:border-box;background:#fff;color:#17212b}
+      .zn-l{display:block;font-size:.74rem;font-weight:800;color:#5d6976;margin-top:12px}
+      .zn-row{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:.82rem;font-weight:700;color:#5d6976}.zn-row input{flex:1;min-width:0;padding:10px;border:1.5px solid #d5dce2;border-radius:12px;font-size:1rem;background:#fff;color:#17212b}
+      .zn-days{display:flex;gap:5px;margin-top:8px}.zn-days button{flex:1;padding:8px 0;border-radius:10px;border:1.5px solid #d5dce2;background:#fff;font-weight:800;font-size:.75rem;color:#5d6976}.zn-days button.on{background:#f59e0b;border-color:#f59e0b;color:#fff}
+      .zn-chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.84rem;font-weight:700}.zn-chk select{padding:6px;border-radius:8px;border:1.5px solid #d5dce2}
+      .zn-txt{white-space:pre-wrap;font-size:.95rem;font-weight:600;color:#17212b;margin-top:8px;line-height:1.45;background:#fff;border-radius:10px;padding:10px}
+      .zn-hor{margin-top:8px;font-size:.84rem;color:#92400e}.zn-st{margin-top:4px;font-size:.8rem;font-weight:800}.zn-st.ok{color:#15803d}.zn-st.antes{color:#b91c1c}.zn-st.despues{color:#5d6976}
+      .zn-tag{margin-top:8px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;border-radius:10px;padding:6px 9px;font-size:.74rem;font-weight:700}
+      .zn-nav{margin-top:8px;background:#fffbeb;border:1px solid #fcd34d;border-radius:12px;padding:8px 10px;font-size:.8rem;color:#78350f;display:flex;flex-direction:column;gap:3px}.zn-nav a{color:#1a73e8;font-weight:800}`;
+      document.head.appendChild(s);
+    })();
+  </script>
+
+
+  <script>
+    // ===================== v18: TRASPASO AL REEMPLAZO — enviar y cargar absolutamente toda la información (une sin borrar) =====================
+    const zTxSkip = k => /^rm_(alarm_v1_|sync_v1|rec$)/.test(k);
+    function zTxCollect() {
+      const keys = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('rm_') === 0 && !zTxSkip(k)) keys[k] = localStorage.getItem(k); }
+      return { app: 'cial-seguimiento', tipo: 'traspaso', vend: DATA.vendedor, fecha: new Date().toISOString(), keys };
+    }
+    async function zTxSend() {
+      const o = zTxCollect(), txt = JSON.stringify(o), d = new Date();
+      const name = 'Traspaso_' + String(DATA.vendedor).split(' ')[0] + '_' + String(d.getDate()).padStart(2, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0') + '_' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0') + '.json';
+      const file = new File([txt], name, { type: 'application/json' });
+      try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Traspaso ' + DATA.vendedor, text: 'Datos de la ruta de ' + DATA.vendedor + ' para la app CIAL Seguimiento Diario' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      mostrarToastSalir('⬇️ Archivo descargado: envíalo por WhatsApp');
+    }
+    // Une lo recibido con lo que ya hay en este teléfono: nunca borra lo registrado aquí
+    function zTxMerge(o) {
+      const J = s => { try { return JSON.parse(s); } catch (e) { return null; } }, L = k => J(localStorage.getItem(k)), S = (k, v) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+      let nReg = 0, nNote = 0, nGps = 0, nCli = 0;
+      Object.keys(o.keys || {}).forEach(k => {
+        const inc = o.keys[k], incJ = J(inc), loc = localStorage.getItem(k), locJ = J(loc);
+        if (zTxSkip(k)) return;
+        if (loc == null) { S(k, inc); if (/^rm_reg_v2_/.test(k) && incJ && incJ.days) Object.values(incJ.days).forEach(D => nReg += Object.keys(D || {}).length); if (k === 'rm_notes_v1' && incJ) nNote += Object.keys(incJ).length; if (k === 'rm_gps_v1' && incJ) nGps += Object.keys(incJ).length; return; }
+        if (/^rm_reg_v2_/.test(k) && incJ && locJ) {           // registros del mes: agrega los clientes que faltan
+          locJ.days = locJ.days || {};
+          Object.keys(incJ.days || {}).forEach(d => { const A = locJ.days[d] || (locJ.days[d] = {}), B = incJ.days[d] || {}; Object.keys(B).forEach(c => { const a = A[c], b = B[c]; const vacio = r => !r || (!r.st && !Object.keys(r.k || {}).length && !Object.keys(r.x || {}).length); if (vacio(a) && !vacio(b)) { A[c] = b; nReg++; } }); });
+          S(k, locJ); return;
+        }
+        if (k === 'rm_notes_v1' && incJ && locJ) { Object.keys(incJ).forEach(c => { if (!locJ[c] || (incJ[c].u || 0) > (locJ[c].u || 0)) { locJ[c] = incJ[c]; nNote++; } }); S(k, locJ); return; }
+        if (k === 'rm_gps_v1' && incJ && locJ) { Object.keys(incJ).forEach(c => { if (!locJ[c] || (incJ[c].t || 0) > (locJ[c].t || 0)) { locJ[c] = incJ[c]; nGps++; } }); S(k, locJ); return; }
+        if (k === 'rm_cli_v1' && incJ && locJ) { const ids = new Set((locJ.add || []).map(c => String(c.cod))); (incJ.add || []).forEach(c => { if (!ids.has(String(c.cod))) { (locJ.add = locJ.add || []).push(c); nCli++; } }); locJ.del = Array.from(new Set([].concat(locJ.del || [], incJ.del || []).map(String))); S(k, locJ); return; }
+        if (k === 'rm_grp_v1' && incJ && locJ) { Object.keys(incJ).forEach(g => { locJ[g] = Array.from(new Set([].concat(locJ[g] || [], incJ[g] || []).map(String))); }); S(k, locJ); return; }
+        if (/^rm_(nav_v1_|u3m_v1_)/.test(k) && incJ && locJ && typeof incJ === 'object') { Object.keys(incJ).forEach(c => { if (!(c in locJ)) locJ[c] = incJ[c]; }); S(k, locJ); return; }
+        if (k === 'rm_theme' || k === 'rm_view' || k === 'rm_nav_sat') return; // colores y vista: se respeta la de este teléfono
+        S(k, inc); // productos, metas y demás ajustes: se toman los del archivo
+      });
+      return { nReg, nNote, nGps, nCli };
+    }
+    function zTxLoad(file) {
+      const fr = new FileReader();
+      fr.onload = () => {
+        let o = null; try { o = JSON.parse(fr.result); } catch (e) {}
+        if (!o || o.tipo !== 'traspaso' || !o.keys) { alert('Ese archivo no es un traspaso de CIAL Seguimiento Diario.'); return; }
+        if (o.vend !== DATA.vendedor) { alert('Este archivo es de la ruta de ' + o.vend + '.\n\nÁbrelo en la app de esa ruta (su link), no en la de ' + DATA.vendedor + '.'); return; }
+        const f = new Date(o.fecha);
+        if (!confirm('Cargar los datos de ' + o.vend + ' enviados el ' + f.toLocaleString('es-CL') + '?\n\nSe suman a lo que ya hay en este teléfono; no se borra nada.')) return;
+        try { const r = zTxMerge(o); alert('✅ Listo.\n\nRegistros agregados: ' + r.nReg + '\nNotas: ' + r.nNote + '\nUbicaciones GPS: ' + r.nGps + '\nClientes nuevos: ' + r.nCli + '\n\nLa app se recargará.'); location.reload(); }
+        catch (e) { alert('No se pudo cargar: ' + (e && e.message || e)); }
+      };
+      fr.readAsText(file);
+    }
+    function zTxOpen() {
+      let m = document.getElementById('tx-modal');
+      if (!m) {
+        m = document.createElement('div'); m.id = 'tx-modal'; m.className = 'snd-m'; document.body.appendChild(m);
+        m.onclick = e => { const b = e.target.closest('[data-x]'); if (e.target === m || (b && b.dataset.x === 'c')) { m.classList.remove('on'); return; } if (!b) return; if (b.dataset.x === 's') zTxSend(); if (b.dataset.x === 'l') document.getElementById('tx-file').click(); };
+      }
+      m.innerHTML = `<div class="snd-b"><div class="reg-t">🤝 Traspaso al reemplazo</div>
+        <div class="z-sub">Pasa <b>toda</b> la información de esta ruta a otro teléfono: registros del mes, notas, horarios y alarmas, teléfonos, ubicaciones GPS, clientes agregados, productos y metas.</div>
+        <div class="tx-step"><b>1. El titular</b> toca <b>Enviar todo</b> y lo manda por WhatsApp al reemplazo.</div>
+        <button class="reg-b si" data-x="s" style="width:100%;margin-top:6px">📤 Enviar todo al reemplazo</button>
+        <div class="tx-step"><b>2. El reemplazo</b> abre en su celular el link de la app de <b>esta ruta</b>, guarda el archivo que le llegó y toca <b>Cargar datos recibidos</b>.</div>
+        <button class="reg-b" data-x="l" style="width:100%;margin-top:6px">📥 Cargar datos recibidos</button>
+        <input id="tx-file" type="file" accept=".json,application/json,text/plain" style="display:none">
+        <div class="z-hint" style="margin-top:10px">Al cargar se <b>suma</b> a lo que ya hay: no se borra nada. Cuando el titular vuelva, el reemplazo le hace lo mismo y el titular recupera todo lo que se vendió en su ausencia.</div>
+        <button class="reg-b" data-x="c" style="width:100%;margin-top:12px">Cerrar</button></div>`;
+      document.getElementById('tx-file').onchange = e => { const f = e.target.files && e.target.files[0]; if (f) zTxLoad(f); e.target.value = ''; };
+      m.classList.add('on');
+    }
+    // Botón en Ajustes
+    (function () { const o = zAjustes; zAjustes = function () { o(); const m = document.getElementById('aj-modal'); if (!m || m.querySelector('[data-j=tx]')) return; const b = document.createElement('button'); b.className = 'reg-b si'; b.dataset.j = 'tx'; b.style.cssText = 'width:100%;margin-top:8px'; b.textContent = '🤝 Enviar todo al reemplazo'; const first = m.querySelector('[data-j]'); first.parentNode.insertBefore(b, first); b.onclick = e => { e.stopPropagation(); m.classList.remove('on'); zTxOpen(); }; }; })();
+    (function () { const s = document.createElement('style'); s.textContent = `.tx-step{margin-top:14px;font-size:.84rem;line-height:1.4;color:#17212b;background:#f5f8f7;border-radius:12px;padding:10px}`; document.head.appendChild(s); })();
+  </script>
+
+  <script>
+    // ===================== v19: CLIMA DEL DÍA — tarjeta en Inicio y mensaje la primera vez que se abre la app cada día (Open-Meteo, gratis y sin registro) =====================
+    const zWxK = 'rm_wx_v1', zWxShownK = 'rm_wx_shown';
+    const zWxCode = (c, day) => { c = +c;
+      if (c === 0) return [day ? '☀️' : '🌙', 'Despejado']; if (c === 1) return [day ? '🌤️' : '🌙', 'Mayormente despejado']; if (c === 2) return ['⛅', 'Parcialmente nublado']; if (c === 3) return ['☁️', 'Nublado'];
+      if (c === 45 || c === 48) return ['🌫️', 'Niebla']; if (c >= 51 && c <= 57) return ['🌦️', 'Llovizna']; if (c >= 61 && c <= 67) return ['🌧️', 'Lluvia']; if (c >= 71 && c <= 77) return ['❄️', 'Nieve'];
+      if (c >= 80 && c <= 82) return ['🌦️', 'Chubascos']; if (c >= 85 && c <= 86) return ['🌨️', 'Chubascos de nieve']; if (c >= 95) return ['⛈️', 'Tormenta']; return ['🌡️', '—']; };
+    const zUv = u => u == null ? null : u < 3 ? { n: 'Bajo', c: '#16a34a' } : u < 6 ? { n: 'Moderado', c: '#ca8a04' } : u < 8 ? { n: 'Alto', c: '#ea580c' } : u < 11 ? { n: 'Muy alto', c: '#dc2626' } : { n: 'Extremo', c: '#7c3aed' };
+    // Lugar: GPS del teléfono; si no hay, el centro de su cartera; si no, Talca
+    function zWxFallback() {
+      const pts = DATA.clientes.filter(c => zHasGps(c)); if (pts.length) { const s = (a, k) => a.map(c => +c[k]).sort((x, y) => x - y)[Math.floor(a.length / 2)]; return { lat: s(pts, 'lat'), lng: s(pts, 'lng'), src: 'zona' }; }
+      return { lat: -35.4264, lng: -71.6554, src: 'zona' };
+    }
+    function zWxPlace(p) {
+      const pts = DATA.clientes.filter(c => zHasGps(c));
+      if (p) return 'tu ubicación actual';
+      const cnt = {}; DATA.clientes.forEach(c => { if (c.com) cnt[c.com] = (cnt[c.com] || 0) + 1; }); const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+      return top ? String(top).toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase()) : 'tu zona';
+    }
+    const zWxPos = () => new Promise(res => { if (!navigator.geolocation) return res(null); let done = false; const t = setTimeout(() => { if (!done) { done = true; res(null); } }, 9000);
+      navigator.geolocation.getCurrentPosition(p => { if (done) return; done = true; clearTimeout(t); res({ lat: p.coords.latitude, lng: p.coords.longitude, src: 'gps' }); }, () => { if (done) return; done = true; clearTimeout(t); res(null); }, { enableHighAccuracy: false, maximumAge: 30 * 60000, timeout: 8000 }); });
+    let zWx = null; try { zWx = JSON.parse(localStorage.getItem(zWxK) || '') || null; } catch (e) { zWx = null; }
+    async function zWxFetch(force) {
+      const fresh = zWx && zWx.day === zYmd(new Date()) && Date.now() - zWx.t < 30 * 60000;
+      if (fresh && !force) return zWx;
+      if (navigator.onLine === false) return zWx;
+      const p = (zNav && zNav.pos ? { lat: zNav.pos.lat, lng: zNav.pos.lng, src: 'gps' } : null) || await zWxPos() || zWxFallback();
+      const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + p.lat.toFixed(4) + '&longitude=' + p.lng.toFixed(4) +
+        '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day,precipitation' +
+        '&hourly=precipitation_probability,uv_index,temperature_2m,weather_code' +
+        '&daily=uv_index_max,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max' +
+        '&timezone=America%2FSantiago&forecast_days=1';
+      try {
+        const r = await fetch(u), j = await r.json(); if (!j || !j.current) throw new Error('sin datos');
+        zWx = { t: Date.now(), day: zYmd(new Date()), lat: p.lat, lng: p.lng, src: p.src, place: zWxPlace(p.src === 'gps' ? p : null), j };
+        try { localStorage.setItem(zWxK, JSON.stringify(zWx)); } catch (e) {}
+      } catch (e) { /* sin internet: queda el último */ }
+      return zWx;
+    }
+    // Resumen y consejos del día
+    function zWxSum(w) {
+      const j = w.j, c = j.current, d = j.daily || {}, h = j.hourly || {}, now = new Date(), hr = now.getHours();
+      const [ic, tx] = zWxCode(c.weather_code, c.is_day), uvMax = d.uv_index_max ? d.uv_index_max[0] : null, uv = zUv(uvMax);
+      let uvH = null; if (h.uv_index) { let m = -1; h.uv_index.forEach((v, i) => { if (v > m) { m = v; uvH = String(h.time[i]).slice(11, 16); } }); }
+      // lluvia en lo que queda del día
+      let rainFrom = null, rainMax = 0; (h.time || []).forEach((t, i) => { const H = +String(t).slice(11, 13); if (H < hr) return; const pp = (h.precipitation_probability || [])[i] || 0; if (pp > rainMax) rainMax = pp; if (rainFrom == null && pp >= 50) rainFrom = String(t).slice(11, 16); });
+      const tmax = d.temperature_2m_max ? Math.round(d.temperature_2m_max[0]) : null, tmin = d.temperature_2m_min ? Math.round(d.temperature_2m_min[0]) : null, wind = d.wind_speed_10m_max ? Math.round(d.wind_speed_10m_max[0]) : Math.round(c.wind_speed_10m || 0);
+      const tips = [];
+      if (uvMax != null && uvMax >= 3) tips.push({ i: '🧴', t: `Índice UV ${Math.round(uvMax)} (${uv.n.toLowerCase()})${uvH ? ', más fuerte cerca de las ' + uvH : ''}: <b>ponte bloqueador</b>${uvMax >= 6 ? ' y repítelo cada 2 horas; usa gorro y lentes de sol' : ''}.` });
+      if (rainFrom) tips.push({ i: '☔', t: `<b>Lluvia desde las ${rainFrom}</b> (${rainMax}%): lleva paraguas y protege la mercadería al descargar.` });
+      else if (rainMax >= 30) tips.push({ i: '🌦️', t: `Posible lluvia más tarde (${rainMax}%). Ten el paraguas a mano.` });
+      if (tmax != null && tmax >= 30) tips.push({ i: '🥵', t: `Máxima de <b>${tmax}°</b>: toma agua seguido y cuida la cadena de frío (no dejes producto al sol en el auto).` });
+      else if (tmax != null && tmax >= 27) tips.push({ i: '💧', t: `Día caluroso (${tmax}°): mantente hidratado.` });
+      if (tmin != null && tmin <= 3) tips.push({ i: '🧊', t: `Mínima de <b>${tmin}°</b>: posible helada temprano, maneja con cuidado.` });
+      if (wind >= 40) tips.push({ i: '💨', t: `Viento fuerte (hasta ${wind} km/h).` });
+      if ([45, 48].includes(+c.weather_code)) tips.push({ i: '🌫️', t: 'Hay niebla: enciende las luces y maneja con precaución.' });
+      if (!tips.length) tips.push({ i: '👍', t: 'Buen clima para la ruta. ¡Que tengas un excelente día de ventas!' });
+      return { ic, tx, temp: Math.round(c.temperature_2m), feel: Math.round(c.apparent_temperature), tmax, tmin, uvMax, uv, uvH, rainMax, rainFrom, wind, tips };
+    }
+    // Tarjeta en Inicio
+    function zWxCard() {
+      const scr = document.getElementById('screen-filter'); if (!scr) return;
+      let el = document.getElementById('z-wx');
+      if (!el) { el = document.createElement('div'); el.id = 'z-wx'; const hero = document.getElementById('filter-hero-greeting'); const anchor = hero ? hero.closest('.hero-box') || hero.parentElement : null; if (anchor && anchor.parentElement === scr) anchor.insertAdjacentElement('afterend', el); else { const inst = document.getElementById('z-inst'); scr.insertBefore(el, inst ? inst.nextSibling : scr.firstChild); } el.addEventListener('click', e => { if (e.target.closest('[data-w=r]')) { el.querySelector('.zwx-up').textContent = 'Actualizando…'; zWxFetch(true).then(zWxCard); } }); }
+      if (!zWx || !zWx.j) { el.innerHTML = `<div class="zwx"><div class="zwx-top"><span class="zwx-ic">🌤️</span><div><b>Clima de hoy</b><div class="zwx-up">${navigator.onLine === false ? 'Sin internet: se actualiza cuando vuelva la señal' : 'Cargando…'}</div></div></div></div>`; return; }
+      const s = zWxSum(zWx), ago = Math.round((Date.now() - zWx.t) / 60000);
+      el.innerHTML = `<div class="zwx">
+        <div class="zwx-top"><span class="zwx-ic">${s.ic}</span><div class="zwx-m"><div class="zwx-t">${s.temp}°<span>${zEsc(s.tx)}</span></div><div class="zwx-up">📍 ${zEsc(zWx.place || 'tu zona')} · sensación ${s.feel}° · ${s.tmin}° / ${s.tmax}°</div></div></div>
+        <div class="zwx-g"><div><b style="color:${s.uv ? s.uv.c : '#fff'}">${s.uvMax != null ? Math.round(s.uvMax) : '–'}</b><span>UV ${s.uv ? s.uv.n.toLowerCase() : ''}</span></div><div><b>${s.rainMax}%</b><span>lluvia</span></div><div><b>${s.wind}</b><span>km/h viento</span></div></div>
+        <div class="zwx-tips">${s.tips.map(t => `<div><span>${t.i}</span><p>${t.t}</p></div>`).join('')}</div>
+        <div class="zwx-up" style="margin-top:6px;display:flex;justify-content:space-between"><span>${ago < 1 ? 'Actualizado recién' : 'Actualizado hace ' + ago + ' min'}</span><button data-w="r" class="zwx-r">↻ Actualizar</button></div></div>`;
+    }
+    // Mensaje de la mañana: la primera vez que se abre la app cada día
+    function zWxMorning() {
+      const today = zYmd(new Date()); let shown = ''; try { shown = localStorage.getItem(zWxShownK) || ''; } catch (e) {}
+      if (shown === today || !zWx || zWx.day !== today || !zWx.j) return;
+      try { localStorage.setItem(zWxShownK, today); } catch (e) {}
+      const s = zWxSum(zWx), H = new Date().getHours(), sal = H < 12 ? 'Buenos días' : H < 20 ? 'Buenas tardes' : 'Buenas noches', nom = String(DATA.vendedor).split(' ')[0];
+      const nm = nom.charAt(0) + nom.slice(1).toLowerCase();
+      let m = document.getElementById('wx-modal');
+      if (!m) { m = document.createElement('div'); m.id = 'wx-modal'; m.className = 'snd-m'; document.body.appendChild(m); m.onclick = e => { if (e.target === m || e.target.closest('[data-w=x]')) m.classList.remove('on'); }; }
+      m.innerHTML = `<div class="snd-b zwx-mod"><div class="zwx-hi">${sal}, ${zEsc(nm)} 👋</div><div class="z-sub" style="margin-top:2px">Así está el día en ${zEsc(zWx.place || 'tu zona')}</div>
+        <div class="zwx-top" style="margin-top:12px"><span class="zwx-ic" style="font-size:3rem">${s.ic}</span><div class="zwx-m"><div class="zwx-t" style="color:#17212b">${s.temp}°<span style="color:#5d6976">${zEsc(s.tx)}</span></div><div class="z-sub" style="margin:0">Mínima ${s.tmin}° · máxima ${s.tmax}°</div></div></div>
+        ${s.uvMax != null ? `<div class="zwx-uvbar" style="background:${s.uv.c}">☀️ Radiación UV hoy: <b>${Math.round(s.uvMax)} · ${s.uv.n}</b></div>` : ''}
+        <div class="zwx-tips dk">${s.tips.map(t => `<div><span>${t.i}</span><p>${t.t}</p></div>`).join('')}</div>
+        <button class="reg-b si" data-w="x" style="width:100%;margin-top:14px">¡Vamos! 💪</button></div>`;
+      m.classList.add('on');
+      try { navigator.vibrate && navigator.vibrate(120); } catch (e) {}
+    }
+    async function zWxRun() { zWxCard(); await zWxFetch(); zWxCard(); zWxMorning(); }
+    document.addEventListener('DOMContentLoaded', () => setTimeout(zWxRun, 900));
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') zWxRun(); });
+    window.addEventListener('online', () => zWxRun());
+    (function () { const s = document.createElement('style'); s.textContent = `
+      #z-wx{margin:0 0 14px}.zwx{background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border-radius:20px;padding:14px;box-shadow:0 6px 18px rgba(37,99,235,.3)}
+      .zwx-top{display:flex;align-items:center;gap:12px}.zwx-ic{font-size:2.4rem;line-height:1}.zwx-m{flex:1;min-width:0}
+      .zwx-t{font-size:2rem;font-weight:900;line-height:1}.zwx-t span{font-size:.9rem;font-weight:700;margin-left:8px;opacity:.95}
+      .zwx-up{font-size:.72rem;opacity:.9;margin-top:3px}.zwx-r{background:rgba(255,255,255,.22);color:#fff;border:0;border-radius:999px;padding:3px 10px;font-weight:800;font-size:.7rem}
+      .zwx-g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.zwx-g div{background:rgba(255,255,255,.18);border-radius:12px;text-align:center;padding:6px 2px}.zwx-g b{display:block;font-size:1.15rem;font-weight:900;text-shadow:0 1px 2px rgba(0,0,0,.25)}.zwx-g span{display:block;margin-top:2px;font-size:.62rem;font-weight:800;text-transform:uppercase;opacity:.95}
+      .zwx-g div:first-child b{background:#fff;border-radius:8px;display:inline-block;padding:0 8px;text-shadow:none}
+      .zwx-tips{margin-top:10px;display:flex;flex-direction:column;gap:6px}.zwx-tips div{display:flex;gap:8px;align-items:flex-start;background:rgba(255,255,255,.16);border-radius:12px;padding:8px}.zwx-tips span{font-size:1.1rem}.zwx-tips p{margin:0;font-size:.82rem;line-height:1.35}
+      .zwx-tips.dk div{background:#f5f8f7;color:#17212b}.zwx-hi{font-size:1.35rem;font-weight:900;color:#17212b}
+      .zwx-uvbar{margin-top:12px;color:#fff;border-radius:12px;padding:10px;font-size:.9rem;text-align:center}`; document.head.appendChild(s); })();
   </script>
 
 </body>
