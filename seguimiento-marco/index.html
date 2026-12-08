@@ -6819,7 +6819,7 @@
       const b = document.getElementById('week-alert'); if (!b) return; const w = weekInfo(d);
       if (!w.last) { b.style.display = 'none'; return; }
       const pend = DATA.clientes.filter(isR12).filter(c => { const m = monthSold(c.cod); return PR.A.some(n => !m[n]); }).length;
-      b.style.display = 'block'; b.innerHTML = `⏰ ¡ÚLTIMA SEMANA DEL MES! Quedan ${w.left} día(s) para que compren.<br><span style="font-weight:600">${pend} cliente(s) R1·R2 con productos del jefe pendientes · toca para ver el reporte</span>`;
+      b.style.display = 'block'; b.innerHTML = `⏰ ¡ÚLTIMA SEMANA DEL MES! Quedan ${w.left} día(s) para que compren.<br><span style="font-weight:600">${pend} cliente(s) R1·R2 con productos de Seguimiento R1 y R2 pendientes · toca para ver el reporte</span>`;
     }
     function regSave() { try { localStorage.setItem(MES_KEY, JSON.stringify(MES)); } catch (e) {} try { weekBanner(); } catch (e) {} }
     (function () {
@@ -6838,7 +6838,7 @@
       regBox().innerHTML = `<div class="reg-card"><div class="reg-t">📝 Registro del día</div>
         <div class="reg-row"><button class="reg-b ${r.st === 'SI' ? 'si' : ''}" data-a="st" data-v="SI">✅ Compró</button><button class="reg-b ${r.st === 'NO' ? 'no' : ''}" data-a="st" data-v="NO">❌ No compró</button></div>
         <div style="font-size:.7rem;color:#7b8794;margin-top:8px">Toca: ✅ vendido → 👁 marcado/ofrecido → vacío · ☑ = ya vendido antes este mes</div>
-        ${isR12(c) ? sec('⭐ PRODUCTOS DEL JEFE (clientes R1 · R2)', pch(PR.A)) : ''}
+        ${isR12(c) ? sec('⭐ SEGUIMIENTO R1 Y R2', pch(PR.A)) : ''}
         ${sec('📦 SEGUIMIENTO DIARIO', pch(PR.B))}
         ${sec('📌 INFALTABLES', pch(PR.I || []))}
         ${(PR.X || []).map(x => sec('🗂 ' + String(x.t).toUpperCase(), pch(x.p))).join('')}
@@ -6900,7 +6900,7 @@
     function regImgR() {
       const D = r12Data(), W = 1080, N = D.C.length, w = weekInfo(), oy = w.last ? 75 : 0, top = D.miss.filter(x => x.f > 0).slice(0, 8);
       const ty = 418 + oy + 54 * D.A.length, end = top.length ? ty + 70 + 44 * top.length : ty + 30, H = end + 90, [cv, g] = mkCv(W, H);
-      hdr(g, W, 'R1 · R2  PRODUCTOS DEL JEFE', DATA.vendedor, '#17212b', '#2b3d4f');
+      hdr(g, W, 'SEGUIMIENTO R1 Y R2', DATA.vendedor, '#17212b', '#2b3d4f');
       const fe = new Date(REG_HOY + 'T12:00:00').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); txx(g, fe.charAt(0).toUpperCase() + fe.slice(1), 40, 160, '24px Arial', '#d5dce2');
       if (w.last) { rrr(g, 40, 185, 1000, 60, 14, '#dc2626'); txx(g, 'ÚLTIMA SEMANA DEL MES · quedan ' + w.left + ' día(s) para que compren', 540, 224, 'bold 26px Arial', '#fff', 'center'); }
       const kp = (x, l, v, c) => { rrr(g, x, 200 + oy, 320, 110, 16, '#fff'); rrr(g, x, 200 + oy, 8, 110, 4, c); txx(g, String(v), x + 30, 262 + oy, 'bold 46px Arial', c); txx(g, l, x + 30, 292 + oy, '21px Arial', '#7b8794'); };
@@ -6922,7 +6922,7 @@
       return t;
     }
     function regReportR() {
-      const D = r12Data(), w = weekInfo(); let t = `⭐ REPORTE R1 · R2 — PRODUCTOS DEL JEFE\n${DATA.vendedor} · ${REG_HOY}\n` + (w.last ? `⏰ ÚLTIMA SEMANA DEL MES (quedan ${w.left} días)\n` : '') + `\nClientes R1·R2: ${D.C.length} · con todos los productos: ${D.full} · cobertura ${D.avg}%\n\n`;
+      const D = r12Data(), w = weekInfo(); let t = `⭐ SEGUIMIENTO R1 Y R2\n${DATA.vendedor} · ${REG_HOY}\n` + (w.last ? `⏰ ÚLTIMA SEMANA DEL MES (quedan ${w.left} días)\n` : '') + `\nClientes R1·R2: ${D.C.length} · con todos los productos: ${D.full} · cobertura ${D.avg}%\n\n`;
       D.P.forEach(p => { t += `• ${p.n}: ${p.v}/${D.C.length} (${D.C.length ? Math.round(p.v * 100 / D.C.length) : 0}%) · hoy ${p.h}\n`; }); return t;
     }
     let regKind = 'G';
@@ -6936,7 +6936,7 @@
           <div class="reg-row" style="margin-top:8px"><button class="reg-b" id="rg-cp">Copiar texto</button><button class="reg-b" id="rg-bk">💾 Respaldo</button><button class="reg-b" id="rg-rs">♻️ Restaurar</button></div>
           <div class="reg-row" style="margin-top:8px"><button class="reg-b" id="rg-pr">⚙️ Productos</button><button class="reg-b" id="rg-x">Cerrar</button><button class="reg-b no" id="rg-del">Borrar hoy</button></div></div>`;
         document.body.appendChild(m);
-        const nm = () => 'Reporte_' + (({ G: 'Diario', C: 'Concurso', F: 'Focos', U: 'Promo_U3M', R: 'R1R2', I: 'Infaltables', H: 'HORECA', P: 'Pizzeria' })[regKind] || 'Lista') + '_' + REG_HOY + '.jpg', cp = t => navigator.clipboard ? navigator.clipboard.writeText(t).then(() => mostrarToastSalir('¡Copiado!')) : prompt('Copiar:', t), $ = id => document.getElementById(id);
+        const nm = () => 'Reporte_' + (({ G: 'Diario', C: 'Concurso', F: 'Focos', U: 'Promo_U3M', R: 'Seguimiento_R1_R2', I: 'Infaltables', H: 'HORECA', P: 'Pizzeria' })[regKind] || 'Lista') + '_' + REG_HOY + '.jpg', cp = t => navigator.clipboard ? navigator.clipboard.writeText(t).then(() => mostrarToastSalir('¡Copiado!')) : prompt('Copiar:', t), $ = id => document.getElementById(id);
         m.onclick = e => { if (e.target === m) m.classList.remove('on'); };
         $('rk-tabs').onclick = e => { const b = e.target.closest('[data-k]'); if (b) regOpen(b.dataset.k); }; $('rg-x').onclick = () => m.classList.remove('on'); $('rg-pr').onclick = prodOpen;
         $('rg-dl').onclick = () => regBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nm(); a.click(); });
@@ -6951,7 +6951,7 @@
     }
     function prodRender() {
       const m = document.getElementById('prod-modal'), q = s => String(s).replace(/"/g, '&quot;');
-      m.innerHTML = `<div class="snd-b"><div class="reg-t">⚙️ Productos de seguimiento</div>` + [['A', '⭐ Productos del jefe (clientes R1 · R2)'], ['B', '📦 Seguimiento diario (todos los clientes)'], ['I', '📌 Infaltables (todos los clientes)'], ['H', '🍽 Seguimiento HORECA (clientes que elijas)'], ['P', '🍕 Seguimiento Pizzería (clientes que elijas)']].map(([g, t]) => `<div class="reg-sub">${t}</div><div class="reg-chips">${PR[g].map(n => `<button class="reg-c" data-p="del" data-g="${g}" data-n="${q(n)}">${q(n)} ✕</button>`).join('')}</div><div class="reg-row" style="margin-top:8px"><input id="pr-in-${g}" placeholder="Nuevo producto" style="flex:2;padding:12px;border:1px solid #d5dce2;border-radius:10px;font-size:1rem"><button class="reg-b si" data-p="add" data-g="${g}">Agregar</button></div>`).join('') + `<div class="reg-row" style="margin-top:12px"><button class="reg-b" data-p="reset">Restablecer</button><button class="reg-b" data-p="x">Cerrar</button></div></div>`;
+      m.innerHTML = `<div class="snd-b"><div class="reg-t">⚙️ Productos de seguimiento</div>` + [['A', '⭐ Seguimiento R1 y R2'], ['B', '📦 Seguimiento diario (todos los clientes)'], ['I', '📌 Infaltables (todos los clientes)'], ['H', '🍽 Seguimiento HORECA (clientes que elijas)'], ['P', '🍕 Seguimiento Pizzería (clientes que elijas)']].map(([g, t]) => `<div class="reg-sub">${t}</div><div class="reg-chips">${PR[g].map(n => `<button class="reg-c" data-p="del" data-g="${g}" data-n="${q(n)}">${q(n)} ✕</button>`).join('')}</div><div class="reg-row" style="margin-top:8px"><input id="pr-in-${g}" placeholder="Nuevo producto" style="flex:2;padding:12px;border:1px solid #d5dce2;border-radius:10px;font-size:1rem"><button class="reg-b si" data-p="add" data-g="${g}">Agregar</button></div>`).join('') + `<div class="reg-row" style="margin-top:12px"><button class="reg-b" data-p="reset">Restablecer</button><button class="reg-b" data-p="x">Cerrar</button></div></div>`;
       if (state.selectedClient) renderReg(); try { weekBanner(); } catch (e) {}
     }
     function prodOpen() {
@@ -7121,9 +7121,9 @@
       return `<div class="reg-sub">SEGUIMIENTOS ESPECIALES (tú eliges los clientes)</div><div class="reg-row">${['H', 'P'].map(g => `<button class="reg-b" data-a="grp" data-v="${g}" style="font-size:.8rem;${inGrp(g, c) ? `background:${GDEF[g].c};border-color:${GDEF[g].c};color:#fff` : ''}">${GDEF[g].e} ${inGrp(g, c) ? 'En seguimiento ' : 'Agregar a '}${GDEF[g].n}</button>`).join('')}</div>` +
         ['H', 'P'].map(g => inGrp(g, c) && PR[g].length ? `<div class="reg-sub" style="color:${GDEF[g].c}">${GDEF[g].e} SEGUIMIENTO ${GDEF[g].n.toUpperCase()}</div><div class="reg-chips">${pch(PR[g])}</div>` : '').join('');
     }
-    const RK = [['G', '📋 Diario'], ['R', '⭐ R1 · R2'], ['I', '📌 Infaltables'], ['H', '🍽 HORECA'], ['P', '🍕 Pizzería']];
+    const RK = [['G', '📋 Diario'], ['R', '⭐ Seguimiento R1 y R2'], ['I', '📌 Infaltables'], ['H', '🍽 HORECA'], ['P', '🍕 Pizzería']];
     function covDef(k) {
-      return k === 'R' ? { t: 'R1 · R2  PRODUCTOS DEL JEFE', C: DATA.clientes.filter(isR12), A: PR.A, l: 'Clientes R1 · R2' } : k === 'I' ? { t: 'PRODUCTOS INFALTABLES', C: DATA.clientes, A: PR.I || [], l: 'Clientes en cartera' }
+      return k === 'R' ? { t: 'SEGUIMIENTO R1 Y R2', C: DATA.clientes.filter(isR12), A: PR.A, l: 'Clientes R1 · R2' } : k === 'I' ? { t: 'PRODUCTOS INFALTABLES', C: DATA.clientes, A: PR.I || [], l: 'Clientes en cartera' }
         : k === 'H' ? { t: 'SEGUIMIENTO HORECA', C: grpCl('H'), A: PR.H, l: 'Clientes HORECA' } : { t: 'SEGUIMIENTO PIZZERÍAS', C: grpCl('P'), A: PR.P, l: 'Pizzerías' };
     }
     function covData(k) {
@@ -7176,7 +7176,7 @@
     })();
     // ===================== v12: listas con título, más colores y vistas, reporte diario sin recuadros =====================
     if (!PR.X) PR.X = [];
-    const PGR = () => [['A', '⭐ Productos del jefe (clientes R1 · R2)'], ['B', '📦 Seguimiento diario (todos los clientes)'], ['I', '📌 Infaltables (todos los clientes)'], ['H', '🍽 Seguimiento HORECA (clientes que elijas)'], ['P', '🍕 Seguimiento Pizzería (clientes que elijas)']].concat((PR.X || []).map((x, i) => ['X' + i, '🗂 ' + x.t]));
+    const PGR = () => [['A', '⭐ Seguimiento R1 y R2'], ['B', '📦 Seguimiento diario (todos los clientes)'], ['I', '📌 Infaltables (todos los clientes)'], ['H', '🍽 Seguimiento HORECA (clientes que elijas)'], ['P', '🍕 Seguimiento Pizzería (clientes que elijas)']].concat((PR.X || []).map((x, i) => ['X' + i, '🗂 ' + x.t]));
     const pList = g => g[0] === 'X' ? PR.X[+g.slice(1)].p : PR[g];
     function prodRender() {
       const m = document.getElementById('prod-modal'), q = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), inp = 'flex:2;padding:12px;border:1px solid #d5dce2;border-radius:10px;font-size:1rem;min-width:0';
@@ -7202,7 +7202,7 @@
     }
     function covDef(k) {
       if (k[0] === 'X') { const x = (PR.X || [])[+k.slice(1)] || { t: 'Lista', p: [] }; return { t: x.t.toUpperCase(), C: DATA.clientes, A: x.p, l: 'Clientes en cartera' }; }
-      return k === 'R' ? { t: 'R1 · R2  PRODUCTOS DEL JEFE', C: DATA.clientes.filter(isR12), A: PR.A, l: 'Clientes R1 · R2' } : k === 'I' ? { t: 'PRODUCTOS INFALTABLES', C: DATA.clientes, A: PR.I || [], l: 'Clientes en cartera' }
+      return k === 'R' ? { t: 'SEGUIMIENTO R1 Y R2', C: DATA.clientes.filter(isR12), A: PR.A, l: 'Clientes R1 · R2' } : k === 'I' ? { t: 'PRODUCTOS INFALTABLES', C: DATA.clientes, A: PR.I || [], l: 'Clientes en cartera' }
         : k === 'H' ? { t: 'SEGUIMIENTO HORECA', C: grpCl('H'), A: PR.H, l: 'Clientes HORECA' } : { t: 'SEGUIMIENTO PIZZERÍAS', C: grpCl('P'), A: PR.P, l: 'Pizzerías' };
     }
     const rkList = () => RK.concat((PR.X || []).map((x, i) => ['X' + i, '🗂 ' + x.t]));
@@ -7382,7 +7382,7 @@
       const b = document.getElementById('week-alert'); if (!b) return; const w = weekInfo();
       if (!w.last) { b.style.display = 'none'; return; }
       const pend = DATA.clientes.filter(isR12).filter(c => { const m = monthSold(c.cod); return PR.A.some(n => !m[n]); }).length;
-      b.style.display = 'block'; b.innerHTML = `⏰ ¡ÚLTIMA SEMANA DE FACTURACIÓN DE ${zMesTxt(REG_MES).toUpperCase()}! Quedan ${w.left} día(s) hábiles de venta.<br><span style="font-weight:600">${pend} cliente(s) R1·R2 con productos del jefe pendientes · toca para ver el reporte</span>`;
+      b.style.display = 'block'; b.innerHTML = `⏰ ¡ÚLTIMA SEMANA DE FACTURACIÓN DE ${zMesTxt(REG_MES).toUpperCase()}! Quedan ${w.left} día(s) hábiles de venta.<br><span style="font-weight:600">${pend} cliente(s) R1·R2 con productos de Seguimiento R1 y R2 pendientes · toca para ver el reporte</span>`;
     }
 
     // ---- Marcado compartido: un producto marcado en cualquier lista queda marcado en todas (mismo nombre) ----
@@ -7514,7 +7514,7 @@
         <div class="z-hint">Toca: ✅ compró → 👁 ofrecido → vacío · ☑ = ya compró este mes (tus marcas + archivo de la empresa) · lo que marques en una lista se marca también en las otras</div>
         ${sec('📦 SEGUIMIENTO DIARIO', pch(PR.B))}
         <div id="zcc-slot"></div>
-        ${isR12(c) ? sec('⭐ PRODUCTOS DEL JEFE (clientes R1 · R2)', pch(PR.A)) : ''}
+        ${isR12(c) ? sec('⭐ SEGUIMIENTO R1 Y R2', pch(PR.A)) : ''}
         <button class="reg-b" data-a="send" style="margin-top:14px;width:100%;background:#25d366;border-color:#25d366;color:#fff">📲 Enviar catálogo / ofertas al cliente</button>
         <div class="reg-row" style="margin-top:8px"><button class="reg-b" data-a="prod">⚙️ Editar productos</button><button class="reg-b" data-a="del" style="color:#b91c1c">🗑 Eliminar cliente</button></div></div>`;
     }
@@ -7631,7 +7631,7 @@
     function covDef(k) {
       if (k[0] === 'X') { const x = (PR.X || [])[+k.slice(1)] || { t: 'Lista', p: [] }; return { t: String(x.t).toUpperCase(), C: DATA.clientes, A: x.p, l: 'Clientes en cartera' }; }
       if (k === 'F') return { t: 'FOCOS DEL MES · ' + zMesTxt(REG_MES).toUpperCase(), C: DATA.clientes, A: PR.F || [], l: 'Clientes en cartera' };
-      return k === 'R' ? { t: 'R1 · R2  PRODUCTOS DEL JEFE', C: DATA.clientes.filter(isR12), A: PR.A, l: 'Clientes R1 · R2' } : k === 'I' ? { t: 'PRODUCTOS INFALTABLES', C: DATA.clientes, A: PR.I || [], l: 'Clientes en cartera' }
+      return k === 'R' ? { t: 'SEGUIMIENTO R1 Y R2', C: DATA.clientes.filter(isR12), A: PR.A, l: 'Clientes R1 · R2' } : k === 'I' ? { t: 'PRODUCTOS INFALTABLES', C: DATA.clientes, A: PR.I || [], l: 'Clientes en cartera' }
         : k === 'H' ? { t: 'SEGUIMIENTO HORECA', C: grpCl('H'), A: PR.H, l: 'Clientes HORECA' } : { t: 'SEGUIMIENTO PIZZERÍAS', C: grpCl('P'), A: PR.P, l: 'Pizzerías' };
     }
     function covData(k) {
@@ -7642,7 +7642,7 @@
     }
     function covImg(k) {
       if (k === 'U') return zU3Img();
-      const D = covData(k), W = 1080, N = D.C.length, w = weekInfo(), oy = w.last ? 75 : 0, empty = !N || !D.A.length, top = (empty || k === 'F' || k === 'I' || k[0] === 'X') ? [] : D.miss.filter(x => x.f > 0).slice(0, 8);
+      const D = covData(k), W = 1080, N = D.C.length, w = weekInfo(), oy = w.last ? 75 : 0, empty = !N || !D.A.length, top = (empty || k === 'F' || k === 'I' || k === 'R' || k[0] === 'X') ? [] : D.miss.filter(x => x.f > 0).slice(0, 8);
       const ty = 418 + oy + 54 * D.A.length + (empty ? 80 : 0), end = top.length ? ty + 70 + 44 * top.length : ty + 30, H = end + 90, [cv, g] = mkCv(W, H);
       hdr(g, W, D.t, DATA.vendedor, '#17212b', '#2b3d4f');
       const fe = new Date(REG_HOY + 'T12:00:00').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); txx(g, fe.charAt(0).toUpperCase() + fe.slice(1) + '  ·  Facturación ' + zMesTxt(REG_MES), 40, 160, '24px Arial', '#d5dce2');
@@ -7698,7 +7698,7 @@
     }
 
     // ---- Productos: listas editables (incluye focos y U3M) ----
-    const zPGR = () => [['A', '⭐ Productos del jefe (clientes R1 · R2)'], ['B', '📦 Seguimiento diario (todos los clientes) · los % se editan en Metas'], ['F', '🎯 Focos del mes'], ['U', '🏷 Promo clientes sin compra U3M'], ['I', '📌 Infaltables (todos los clientes)'], ['H', '🍽 Seguimiento HORECA (clientes que elijas)'], ['P', '🍕 Seguimiento Pizzería (clientes que elijas)']].concat((PR.X || []).map((x, i) => ['X' + i, '🗂 ' + x.t]));
+    const zPGR = () => [['A', '⭐ Seguimiento R1 y R2'], ['B', '📦 Seguimiento diario (todos los clientes) · los % se editan en Metas'], ['F', '🎯 Focos del mes'], ['U', '🏷 Promo clientes sin compra U3M'], ['I', '📌 Infaltables (todos los clientes)'], ['H', '🍽 Seguimiento HORECA (clientes que elijas)'], ['P', '🍕 Seguimiento Pizzería (clientes que elijas)']].concat((PR.X || []).map((x, i) => ['X' + i, '🗂 ' + x.t]));
     function prodRender() {
       const m = document.getElementById('prod-modal'), q = zEsc, inp = 'flex:2;padding:12px;border:1px solid #d5dce2;border-radius:10px;font-size:1rem;min-width:0';
       m.innerHTML = `<div class="snd-b"><div class="reg-t">⚙️ Productos de seguimiento</div>` + zPGR().map(([g, t]) => `<div class="reg-sub">${q(t)}${g[0] === 'X' ? ` <button class="reg-c" data-p="delx" data-g="${g}" style="padding:2px 9px;color:#b91c1c;margin-left:6px">Eliminar lista</button>` : ''}</div><div class="reg-chips">${pList(g).map(n => `<button class="reg-c" data-p="del" data-g="${g}" data-n="${q(n)}">${q(n)} ✕</button>`).join('')}</div><div class="reg-row" style="margin-top:8px"><input id="pr-in-${g}" placeholder="Nuevo producto" style="${inp}"><button class="reg-b si" data-p="add" data-g="${g}">Agregar</button></div>`).join('') +
@@ -8802,6 +8802,35 @@
       .z-vta{margin-top:14px;background:#f0fdf4;border:1.5px solid #86efac;border-radius:14px;padding:12px}.z-vta label{display:block;font-size:.8rem;font-weight:800;color:#166534;margin-top:8px}.z-vta input{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1.5px solid #bbf7d0;font-size:1.15rem;font-weight:800;margin-top:4px}
       .z-vta-l{font-size:.85rem;color:#17212b;margin-top:8px}.z-vta-r{margin-top:10px;padding:8px 10px;border-radius:10px;font-weight:800;font-size:.9rem}.z-vta-r.ok{background:#dcfce7;color:#166534}.z-vta-r.bad{background:#fef3c7;color:#92400e}`; document.head.appendChild(s); })();
     (function () { try { actRefresh(); } catch (e) {} })();
+  </script>
+  <script>
+    // ===================== v23: Seguimiento R1 y R2 — qué se vendió y qué falta, cliente por cliente =====================
+    function zR12Rows() {
+      const A = PR.A || [], C = DATA.clientes.filter(isR12);
+      return C.map(c => { const ms = monthSold(c.cod), r = REG[c.cod] || {}, v = A.filter(n => ms[n]), h = A.filter(n => zKget(r, n) === 1); return { c, v, f: A.filter(n => !ms[n]), h }; })
+        .sort((a, b) => b.f.length - a.f.length || String(a.c.nom).localeCompare(String(b.c.nom)));
+    }
+    function zWrap(g, t, w) { const out = []; let l = ''; String(t).split(' ').forEach(p => { const s = l ? l + ' ' + p : p; if (g.measureText(s).width > w && l) { out.push(l); l = p; } else l = s; }); if (l) out.push(l); return out; }
+    function zR12Add(cv) {
+      const R = zR12Rows(), A = PR.A || []; if (!R.length || !A.length) return cv;
+      const [t0, gm] = mkCv(10, 10), F1 = '21px Arial', blocks = R.map(x => {
+        gm.font = F1; const vt = x.v.length ? x.v.map(n => x.h.includes(n) ? n + ' (hoy)' : n).join(', ') : '—', ft = x.f.length ? x.f.join(', ') : '¡Completo! 🎉';
+        const vl = zWrap(gm, vt, 780), fl = zWrap(gm, ft, 780); return { x, vl, fl, h: 52 + (vl.length + fl.length) * 28 + 18 };
+      });
+      const extra = 90 + blocks.reduce((s, b) => s + b.h + 10, 0), [c2, g] = mkCv(cv.width, cv.height + extra); g.drawImage(cv, 0, 0);
+      let y = cv.height + 10; txx(g, 'CLIENTE POR CLIENTE · LO VENDIDO Y LO QUE FALTA (MES)', 40, y + 36, 'bold 24px Arial', '#17212b'); y += 62;
+      blocks.forEach(b => {
+        const x = b.x, done = !x.f.length; rrr(g, 40, y, 1000, b.h, 14, done ? '#ecfdf5' : '#fff'); rrr(g, 40, y, 8, b.h, 4, done ? '#16a34a' : x.v.length ? '#f59e0b' : '#dc2626');
+        g.font = 'bold 22px Arial'; txx(g, fitT(g, x.c.nom + (x.c.com ? ' · ' + x.c.com : ''), 700), 64, y + 34, 'bold 22px Arial', '#17212b');
+        txx(g, (x.c.rel || '') + '  ·  ' + x.v.length + '/' + A.length, 1020, y + 34, 'bold 21px Arial', done ? '#16a34a' : '#b45309', 'right');
+        let yy = y + 66; txx(g, '✅ Vendido', 64, yy, 'bold 20px Arial', '#15803d'); b.vl.forEach((l, i) => txx(g, l, 230, yy + i * 28, F1, '#166534')); yy += b.vl.length * 28;
+        txx(g, done ? '' : '❌ Falta', 64, yy, 'bold 20px Arial', '#b91c1c'); b.fl.forEach((l, i) => txx(g, l, 230, yy + i * 28, done ? 'bold 21px Arial' : F1, done ? '#16a34a' : '#b91c1c'));
+        y += b.h + 10;
+      });
+      return c2;
+    }
+    (function () { const o = covImg; covImg = function (k) { const cv = o(k); return k === 'R' ? zWithDay(() => zR12Add(cv)) : cv; }; })();
+    (function () { const o = covText; covText = function (k) { let t = o(k); if (k !== 'R') return t; return zWithDay(() => { const R = zR12Rows(), A = PR.A || []; t += '\n👥 CLIENTE POR CLIENTE\n'; R.forEach(x => { t += `\n${x.f.length ? (x.v.length ? '🟡' : '🔴') : '🟢'} ${x.c.nom}${x.c.com ? ' · ' + x.c.com : ''} (${x.c.rel || ''}) · ${x.v.length}/${A.length}\n   ✅ Vendido: ${x.v.length ? x.v.map(n => x.h.includes(n) ? n + ' (hoy)' : n).join(', ') : '—'}\n   ❌ Falta: ${x.f.length ? x.f.join(', ') : 'nada, ¡completo!'}\n`; }); return t; }); }; })();
   </script>
 </body>
 </html>
