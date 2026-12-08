@@ -3693,7 +3693,7 @@
         <span>🔴 Falta Estrat.</span> <span id="badge-count-critica">(0)</span>
       </button>
       <button class="status-tab-btn tab-foco" id="btn-status-foco" onclick="setStatusFilter('FOCO_FALTA')">
-        <span>🎯 Falta Foco</span> <span id="badge-count-foco">(0)</span>
+        <span>🏆 Falta Concurso</span> <span id="badge-count-foco">(0)</span>
       </button>
       <button class="status-tab-btn tab-oferta" id="btn-status-oferta" onclick="setStatusFilter('OFERTA_ESPECIAL')">
         <span>🔥 Ofertas</span> <span id="badge-count-oferta">(0)</span>
@@ -5509,7 +5509,7 @@
       updateStatusTabButtons();
 
       // Actualizar contadores dinámicos de las pestañas
-      const focoFaltaRuta = state.activeRouteClients.filter(c => getClientFocosInfo(c).aplica && !getClientFocosInfo(c).hasBoughtAny).length;
+      const focoFaltaRuta = state.activeRouteClients.filter(c => (typeof zCCfalta === 'function' && zCCfalta(c))).length;
       const badgeTodos = document.getElementById('badge-count-todos');
       const badgeCompro = document.getElementById('badge-count-compro');
       const badgeFaltan = document.getElementById('badge-count-faltan');
@@ -5593,7 +5593,7 @@
       } else if (state.selectedStatus === 'CRITICA_FALTA') {
         list = list.filter(c => getClientCrossSellingSemaforo(c).criticas.length > 0);
       } else if (state.selectedStatus === 'FOCO_FALTA') {
-        list = list.filter(c => getClientFocosInfo(c).aplica && !getClientFocosInfo(c).hasBoughtAny);
+        list = list.filter(c => (typeof zCCfalta === 'function' && zCCfalta(c)));
       } else if (state.selectedStatus === 'OFERTA_ESPECIAL') {
         list = list.filter(c => c.tieneOferta);
       }
@@ -7512,15 +7512,8 @@
       regBox().innerHTML = `<div class="reg-card"><div class="reg-t">📝 Registro del día</div>
         <div class="reg-row"><button class="reg-b ${r.st === 'SI' ? 'si' : ''}" data-a="st" data-v="SI">✅ Compró</button><button class="reg-b ${r.st === 'NO' ? 'no' : ''}" data-a="st" data-v="NO">❌ No compró</button></div>
         <div class="z-hint">Toca: ✅ compró → 👁 ofrecido → vacío · ☑ = ya compró antes este mes · lo que marques en una lista se marca también en las otras</div>
-        ${isR12(c) ? sec('⭐ PRODUCTOS DEL JEFE (clientes R1 · R2)', pch(PR.A)) : ''}
         ${sec('📦 SEGUIMIENTO DIARIO', pch(PR.B))}
-        ${sec('🎯 FOCOS DEL MES', pch(PR.F || []))}
-        ${sec('📌 INFALTABLES', pch(PR.I || []))}
-        ${(PR.X || []).map(x => sec('🗂 ' + zEsc(String(x.t).toUpperCase()), pch(x.p))).join('')}
-        ${grpHtml(c, pch)}
-        <div class="reg-sub">🏷 PROMO CLIENTES SIN COMPRA U3M <button class="reg-c z-u3t" data-a="u3t">${uOpen ? 'Ocultar' : 'Marcar'}</button></div>
-        ${uOpen && (PR.U || []).length ? `<div class="z-hint" style="margin-top:0;margin-bottom:6px">Toca: 🎯 no lo compra hace 3 meses → ✅ compró → vacío</div><div class="reg-chips">${uch}</div>` : ''}
-        ${sec('🚨 FAMILIAS ESTRATÉGICAS', ext('E', isR12(c) ? getClientStrategicFamilies(c) : []))}
+        <div id="zcc-slot"></div>
         <button class="reg-b" data-a="send" style="margin-top:14px;width:100%;background:#25d366;border-color:#25d366;color:#fff">📲 Enviar catálogo / ofertas al cliente</button>
         <div class="reg-row" style="margin-top:8px"><button class="reg-b" data-a="prod">⚙️ Editar productos</button><button class="reg-b" data-a="del" style="color:#b91c1c">🗑 Eliminar cliente</button></div></div>`;
     }
@@ -7587,7 +7580,7 @@
       try {
         const R = state.activeRouteClients || [], t = R.length, a = R.filter(c => c.act).length, set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
         set('mini-kpi-ruta-activos', `${a} (${t ? Math.round(a * 100 / t) : 0}%)`); set('mini-kpi-ruta-faltan', t - a); set('badge-count-compro', `(${a})`); set('badge-count-faltan', `(${t - a})`);
-        set('badge-count-foco', `(${R.filter(c => { const f = getClientFocosInfo(c); return f.aplica && !f.hasBoughtAny; }).length})`);
+        set('badge-count-foco', `(${R.filter(c => (typeof zCCfalta === 'function' && zCCfalta(c))).length})`);
         set('badge-count-critica', `(${R.filter(c => getClientCrossSellingSemaforo(c).criticas.length > 0).length})`);
         const p = state.currentPage; applyRouteFilters(); state.currentPage = Math.min(p, Math.max(1, Math.ceil((state.displayClients || []).length / 10))); renderClientListPage();
       } catch (e) {}
@@ -8627,7 +8620,7 @@
         const r = regGet(c.cod), ms = monthSold(c.cod);
         const chips = zCC.sku.map(k => { const n = k[1], st = zKget(r, n); regItems.push({ grp: 'K', label: n }); const i = regItems.length - 1; return regChip((st === 1 ? '✅ ' : st === 2 ? '👁 ' : ms[n] ? '☑ ' : '') + n, st === 1 ? 'v' : st === 2 ? 'm' : ms[n] ? 'pv' : '', i, 'k'); }).join('');
         const box = document.createElement('div'); box.className = 'zcc-reg'; box.innerHTML = `<div class="reg-sub" style="color:#92400e;margin-top:0">🏆 CONCURSO DICIEMBRE · 9 SKUs</div><div class="reg-chips">${chips}</div>`;
-        const row = card.querySelector('.reg-row'); const hint = card.querySelector('.z-hint'); (hint || row).insertAdjacentElement('afterend', box);
+        const slot = card.querySelector('#zcc-slot'); if (slot) slot.replaceWith(box); else { const row = card.querySelector('.reg-row'); const hint = card.querySelector('.z-hint'); (hint || row).insertAdjacentElement('afterend', box); }
         try { zCCdetail(); } catch (e) {}
       };
     })();
@@ -8679,9 +8672,25 @@
       .zcc-badge{display:flex;justify-content:space-between;align-items:center;gap:8px;background:linear-gradient(90deg,#f59e0b,#d97706);color:#fff;border-radius:12px;padding:7px 10px;margin-bottom:10px;font-weight:900;font-size:.8rem}
       .zcc-badge button{background:rgba(255,255,255,.25);color:#fff;border:0;border-radius:999px;padding:4px 10px;font-weight:800;font-size:.7rem}
       .zcc-add{margin-bottom:8px;text-align:right}.zcc-add button{background:#fffbeb;border:1.5px dashed #f59e0b;color:#b45309;border-radius:999px;padding:5px 12px;font-weight:800;font-size:.72rem}
-      .zcc-reg{background:#fffbeb;border:1.5px solid #fcd34d;border-radius:14px;padding:10px;margin-top:12px}
+      .zcc-reg{background:#fffbeb;border:1.5px solid #fcd34d;border-radius:14px;padding:10px;margin-top:14px}
       .client-card.zcc-li{border-left:6px solid #f59e0b!important;background:linear-gradient(90deg,#fffbeb,#fff 40%)!important}.zcc-tag{background:#d97706!important}`; document.head.appendChild(s); })();
   </script>
 
+  <script>
+    // ===================== v21: INICIO MÁS LIMPIO — orden: saludo · día de visita · concurso · clima · relevancia · foto · respaldo =====================
+    function zCCfalta(c) { try { if (!zCCon() || !zCClist().includes(String(c.cod))) return false; const s = zCCsold(zCCmes(), String(c.cod)); return zCC.sku.filter(k => s[zNorm(k[1])]).length < zCC.sku.length; } catch (e) { return false; } }
+    function zHomeOrder() {
+      const s = document.getElementById('screen-filter'); if (!s) return;
+      const card = id => { const e = document.getElementById(id); return e ? e.closest('.card') : null; };
+      const seq = [document.getElementById('zone-scope-bar'), document.getElementById('z-inst'), s.querySelector('.hero-box'), document.getElementById('alert-no-day'), card('day-grid-container'),
+        document.getElementById('z-cc'), document.getElementById('z-wx'), card('relev-grid-container'), document.getElementById('team-photo'), document.getElementById('missing-clients-banner'), document.getElementById('bk-card')].filter(Boolean);
+      const rest = [...s.children].filter(e => !seq.includes(e));
+      seq.forEach(e => s.appendChild(e)); rest.forEach(e => s.appendChild(e));
+      const rd = card('relev-grid-container'), ds = rd && rd.querySelector('.section-desc'); if (ds) ds.textContent = 'Opcional: si eliges un grupo antes de tocar el día, la ruta muestra solo esos clientes.';
+    }
+    document.addEventListener('DOMContentLoaded', () => { zHomeOrder(); setTimeout(zHomeOrder, 1300); setTimeout(zHomeOrder, 3000); });
+    (function () { const ss = switchScreen; switchScreen = function (id, p) { ss(id, p); if (id === 'screen-filter') { try { zHomeOrder(); } catch (e) {} } }; })();
+    (function () { const s = document.createElement('style'); s.textContent = `#screen-filter .hero-box .brand-strip{display:none!important}#screen-filter #bk-card{margin-top:14px}`; document.head.appendChild(s); })();
+  </script>
 </body>
 </html>
