@@ -3693,7 +3693,7 @@
         <span>🔴 Falta Estrat.</span> <span id="badge-count-critica">(0)</span>
       </button>
       <button class="status-tab-btn tab-foco" id="btn-status-foco" onclick="setStatusFilter('FOCO_FALTA')">
-        <span>🎯 Falta Foco</span> <span id="badge-count-foco">(0)</span>
+        <span>🏆 Falta Concurso</span> <span id="badge-count-foco">(0)</span>
       </button>
       <button class="status-tab-btn tab-oferta" id="btn-status-oferta" onclick="setStatusFilter('OFERTA_ESPECIAL')">
         <span>🔥 Ofertas</span> <span id="badge-count-oferta">(0)</span>
@@ -5509,7 +5509,7 @@
       updateStatusTabButtons();
 
       // Actualizar contadores dinámicos de las pestañas
-      const focoFaltaRuta = state.activeRouteClients.filter(c => getClientFocosInfo(c).aplica && !getClientFocosInfo(c).hasBoughtAny).length;
+      const focoFaltaRuta = state.activeRouteClients.filter(c => (typeof zCCfalta === 'function' && zCCfalta(c))).length;
       const badgeTodos = document.getElementById('badge-count-todos');
       const badgeCompro = document.getElementById('badge-count-compro');
       const badgeFaltan = document.getElementById('badge-count-faltan');
@@ -5593,7 +5593,7 @@
       } else if (state.selectedStatus === 'CRITICA_FALTA') {
         list = list.filter(c => getClientCrossSellingSemaforo(c).criticas.length > 0);
       } else if (state.selectedStatus === 'FOCO_FALTA') {
-        list = list.filter(c => getClientFocosInfo(c).aplica && !getClientFocosInfo(c).hasBoughtAny);
+        list = list.filter(c => (typeof zCCfalta === 'function' && zCCfalta(c)));
       } else if (state.selectedStatus === 'OFERTA_ESPECIAL') {
         list = list.filter(c => c.tieneOferta);
       }
@@ -6936,7 +6936,7 @@
           <div class="reg-row" style="margin-top:8px"><button class="reg-b" id="rg-cp">Copiar texto</button><button class="reg-b" id="rg-bk">💾 Respaldo</button><button class="reg-b" id="rg-rs">♻️ Restaurar</button></div>
           <div class="reg-row" style="margin-top:8px"><button class="reg-b" id="rg-pr">⚙️ Productos</button><button class="reg-b" id="rg-x">Cerrar</button><button class="reg-b no" id="rg-del">Borrar hoy</button></div></div>`;
         document.body.appendChild(m);
-        const nm = () => 'Reporte_' + (({ G: 'Diario', F: 'Focos', U: 'Promo_U3M', R: 'R1R2', I: 'Infaltables', H: 'HORECA', P: 'Pizzeria' })[regKind] || 'Lista') + '_' + REG_HOY + '.jpg', cp = t => navigator.clipboard ? navigator.clipboard.writeText(t).then(() => mostrarToastSalir('¡Copiado!')) : prompt('Copiar:', t), $ = id => document.getElementById(id);
+        const nm = () => 'Reporte_' + (({ G: 'Diario', C: 'Concurso', F: 'Focos', U: 'Promo_U3M', R: 'R1R2', I: 'Infaltables', H: 'HORECA', P: 'Pizzeria' })[regKind] || 'Lista') + '_' + REG_HOY + '.jpg', cp = t => navigator.clipboard ? navigator.clipboard.writeText(t).then(() => mostrarToastSalir('¡Copiado!')) : prompt('Copiar:', t), $ = id => document.getElementById(id);
         m.onclick = e => { if (e.target === m) m.classList.remove('on'); };
         $('rk-tabs').onclick = e => { const b = e.target.closest('[data-k]'); if (b) regOpen(b.dataset.k); }; $('rg-x').onclick = () => m.classList.remove('on'); $('rg-pr').onclick = prodOpen;
         $('rg-dl').onclick = () => regBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nm(); a.click(); });
@@ -7512,15 +7512,8 @@
       regBox().innerHTML = `<div class="reg-card"><div class="reg-t">📝 Registro del día</div>
         <div class="reg-row"><button class="reg-b ${r.st === 'SI' ? 'si' : ''}" data-a="st" data-v="SI">✅ Compró</button><button class="reg-b ${r.st === 'NO' ? 'no' : ''}" data-a="st" data-v="NO">❌ No compró</button></div>
         <div class="z-hint">Toca: ✅ compró → 👁 ofrecido → vacío · ☑ = ya compró antes este mes · lo que marques en una lista se marca también en las otras</div>
-        ${isR12(c) ? sec('⭐ PRODUCTOS DEL JEFE (clientes R1 · R2)', pch(PR.A)) : ''}
         ${sec('📦 SEGUIMIENTO DIARIO', pch(PR.B))}
-        ${sec('🎯 FOCOS DEL MES', pch(PR.F || []))}
-        ${sec('📌 INFALTABLES', pch(PR.I || []))}
-        ${(PR.X || []).map(x => sec('🗂 ' + zEsc(String(x.t).toUpperCase()), pch(x.p))).join('')}
-        ${grpHtml(c, pch)}
-        <div class="reg-sub">🏷 PROMO CLIENTES SIN COMPRA U3M <button class="reg-c z-u3t" data-a="u3t">${uOpen ? 'Ocultar' : 'Marcar'}</button></div>
-        ${uOpen && (PR.U || []).length ? `<div class="z-hint" style="margin-top:0;margin-bottom:6px">Toca: 🎯 no lo compra hace 3 meses → ✅ compró → vacío</div><div class="reg-chips">${uch}</div>` : ''}
-        ${sec('🚨 FAMILIAS ESTRATÉGICAS', ext('E', isR12(c) ? getClientStrategicFamilies(c) : []))}
+        <div id="zcc-slot"></div>
         <button class="reg-b" data-a="send" style="margin-top:14px;width:100%;background:#25d366;border-color:#25d366;color:#fff">📲 Enviar catálogo / ofertas al cliente</button>
         <div class="reg-row" style="margin-top:8px"><button class="reg-b" data-a="prod">⚙️ Editar productos</button><button class="reg-b" data-a="del" style="color:#b91c1c">🗑 Eliminar cliente</button></div></div>`;
     }
@@ -7587,7 +7580,7 @@
       try {
         const R = state.activeRouteClients || [], t = R.length, a = R.filter(c => c.act).length, set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
         set('mini-kpi-ruta-activos', `${a} (${t ? Math.round(a * 100 / t) : 0}%)`); set('mini-kpi-ruta-faltan', t - a); set('badge-count-compro', `(${a})`); set('badge-count-faltan', `(${t - a})`);
-        set('badge-count-foco', `(${R.filter(c => { const f = getClientFocosInfo(c); return f.aplica && !f.hasBoughtAny; }).length})`);
+        set('badge-count-foco', `(${R.filter(c => (typeof zCCfalta === 'function' && zCCfalta(c))).length})`);
         set('badge-count-critica', `(${R.filter(c => getClientCrossSellingSemaforo(c).criticas.length > 0).length})`);
         const p = state.currentPage; applyRouteFilters(); state.currentPage = Math.min(p, Math.max(1, Math.ceil((state.displayClients || []).length / 10))); renderClientListPage();
       } catch (e) {}
@@ -8507,5 +8500,197 @@
       .zwx-uvbar{margin-top:12px;color:#fff;border-radius:12px;padding:10px;font-size:.9rem;text-align:center}`; document.head.appendChild(s); })();
   </script>
 
+  <script>
+    // ===================== v20: CONCURSO FFVV DICIEMBRE — DN de 9 SKUs en el Top 30 de cobertura (1/12 al 27/12) =====================
+    const zCC = {
+      mes: '2026-12', desde: '2026-11-30', hasta: '2026-12-26', // días de venta: se factura al día siguiente (1/12 al 27/12)
+      fin: '2026-12-27', ocultar: '2027-01-10', key: 'rm_conc_dic26',
+      sku: [['1020', 'Vienesa tradicional SJ', '250 g'], ['915', 'Vienesa sureña SJ', '250 g'], ['3054', 'Salchicha sureña LP', '250 g'], ['710', 'Hamburguesa SJ', '90 g'], ['689', 'Hamburguesa Bronto SJ', '185 g'], ['3991', 'Hamburguesa Grill Taste LP', '100 g'], ['3960', 'Tocino LP', '100 g'], ['2269', 'Papa pre frita 500 gr SJ', '500 g'], ['2271', 'Papa Duquesa 1 kg SJ', '1 kg']],
+      tramos: [[70, 'Tramo 3', 100000], [60, 'Tramo 2', 70000], [50, 'Tramo 1', 40000]]
+    };
+    const zCCon = () => REG_HOY <= zCC.ocultar && REG_HOY >= '2026-11-25';
+    let zCCs = { cl: null }; try { zCCs = Object.assign(zCCs, JSON.parse(localStorage.getItem(zCC.key) || '') || {}); } catch (e) {}
+    const zCCsave = () => { try { localStorage.setItem(zCC.key, JSON.stringify(zCCs)); } catch (e) {} };
+    // Top 30 automático: clientes de cobertura con más venta en la base; se puede cambiar a mano
+    function zCCauto() { return DATA.clientes.filter(c => zIsCob(c) && !(c._nuevo)).slice().sort((a, b) => ((b._b && b._b.vta) || b.vta || 0) - ((a._b && a._b.vta) || a.vta || 0)).slice(0, 30).map(c => String(c.cod)); }
+    const zCClist = () => (zCCs.cl || zCCauto()).filter(cod => DATA.clientes.some(c => String(c.cod) === String(cod)));
+    const zCCis = c => !!c && zCClist().includes(String(c.cod));
+    // Ventas del concurso: se leen del mes de facturación de diciembre (aunque ya haya cambiado el mes)
+    function zCCmes() { if (REG_MES === zCC.mes) return MES; try { return JSON.parse(localStorage.getItem('rm_reg_v2_' + zCC.mes) || '') || { days: {} }; } catch (e) { return { days: {} }; } }
+    function zCCsold(M, cod) { const s = {}; Object.keys(M.days || {}).forEach(d => { if (d < zCC.desde || d > zCC.hasta) return; const r = (M.days[d] || {})[cod]; if (r) Object.keys(r.k || {}).forEach(n => { if (r.k[n] === 1) s[zNorm(n)] = 1; }); }); return s; }
+    function zCCdata() {
+      const M = zCCmes(), L = zCClist(), N = L.length, cl = L.map(cod => { const c = DATA.clientes.find(x => String(x.cod) === String(cod)); const s = zCCsold(M, cod); const ok = zCC.sku.filter(k => s[zNorm(k[1])]); return { c, cod, ok: ok.length, miss: zCC.sku.filter(k => !s[zNorm(k[1])]).map(k => k[1]), s }; }).filter(x => x.c);
+      const per = zCC.sku.map(k => { const z = zNorm(k[1]), n = cl.filter(x => x.s[z]).length; return { sku: k[0], n: k[1], g: k[2], v: n, dn: N ? n * 100 / N : 0 }; });
+      const avg = per.length ? per.reduce((a, p) => a + p.dn, 0) / per.length : 0, filled = cl.reduce((a, x) => a + x.ok, 0), cells = N * zCC.sku.length;
+      const tr = zCC.tramos.find(t => avg >= t[0]) || null, next = [50, 60, 70].find(v => avg < v);
+      const need = next ? Math.max(0, Math.ceil(next / 100 * cells - 1e-9) - filled) : 0;
+      // días de venta que quedan en el concurso
+      let left = 0; const d0 = new Date(REG_D.getFullYear(), REG_D.getMonth(), REG_D.getDate()); for (let d = new Date(d0); zYmd(d) <= zCC.hasta; d.setDate(d.getDate() + 1)) { const w = d.getDay(), k = zYmd(d); if (w >= 1 && w <= 5 && !zFERIADOS.includes(k) && k >= zCC.desde) left++; }
+      return { N, cl, per, avg, tr, next, need, left, filled, cells, cerrado: REG_HOY > zCC.hasta };
+    }
+    const zCCfmt = v => (Math.round(v * 10) / 10).toString().replace('.', ',') + '%';
+    const zCCcol = v => v >= 70 ? '#16a34a' : v >= 60 ? '#65a30d' : v >= 50 ? '#d97706' : '#dc2626';
+
+    // ---- Tarjeta en Inicio ----
+    function zCCcard() {
+      const scr = document.getElementById('screen-filter'); if (!scr || !zCCon()) return;
+      let el = document.getElementById('z-cc');
+      if (!el) { el = document.createElement('div'); el.id = 'z-cc'; const w = document.getElementById('z-wx'); if (w) w.insertAdjacentElement('afterend', el); else { const h = document.querySelector('#screen-filter .hero-box'); if (h) h.insertAdjacentElement('afterend', el); else scr.insertBefore(el, scr.firstChild); } el.addEventListener('click', zCCopen); }
+      const D = zCCdata(), pct = Math.min(100, D.avg);
+      el.innerHTML = `<div class="zcc"><div class="zcc-h"><span>🏆 Concurso Diciembre</span><span class="zcc-d">${D.cerrado ? 'Cerrado 27/12' : 'Quedan ' + D.left + ' días'}</span></div>
+        <div class="zcc-m"><div class="zcc-big" style="color:${zCCcol(D.avg)}">${zCCfmt(D.avg)}</div><div><b>DN promedio</b> en tus ${D.N} clientes concurso<br><span>${D.tr ? '🎁 ' + D.tr[1] + ' · Gift Card ' + formatCLP(D.tr[2]) : 'Aún sin tramo'}${D.next ? ` · te faltan <b>${D.need}</b> ventas para el ${D.next}%` : ' · ¡tramo máximo!'}</span></div></div>
+        <div class="zcc-bar"><i style="width:${pct}%;background:${zCCcol(D.avg)}"></i><s style="left:50%"></s><s style="left:60%"></s><s style="left:70%"></s></div>
+        <div class="zcc-lg"><span style="left:50%">50%</span><span style="left:60%">60%</span><span style="left:70%">70%</span></div><div class="zcc-tr"><span>T1 $40 mil</span><span>T2 $70 mil</span><span>T3 $100 mil</span></div>
+        <div class="zcc-go">Ver detalle del concurso ›</div></div>`;
+    }
+
+    // ---- Detalle del concurso ----
+    let zCCtab = 'sku';
+    function zCCopen() {
+      let m = document.getElementById('cc-modal');
+      if (!m) {
+        m = document.createElement('div'); m.id = 'cc-modal'; m.className = 'snd-m'; document.body.appendChild(m);
+        m.onclick = e => {
+          if (e.target === m) { m.classList.remove('on'); return; } const b = e.target.closest('[data-c]'); if (!b) return; const a = b.dataset.c;
+          if (a === 'x') m.classList.remove('on');
+          if (a === 'tab') { zCCtab = b.dataset.t; zCCopen(); }
+          if (a === 'cli') { m.classList.remove('on'); openClientDetail(isNaN(+b.dataset.k) ? b.dataset.k : +b.dataset.k); }
+          if (a === 'rep') { m.classList.remove('on'); regOpen('C'); }
+          if (a === 'edit') { m.classList.remove('on'); zCCedit(); }
+        };
+      }
+      const D = zCCdata();
+      const skuH = D.per.slice().sort((a, b) => a.dn - b.dn).map(p => `<div class="zcc-sk"><div class="zcc-skt"><span>${zLogo(p.n)}<b>${zEsc(p.n.replace(/ 500 gr SJ$/, ' 500 g SJ'))}</b><i>SKU ${p.sku}</i></span><b style="color:${zCCcol(p.dn)}">${zCCfmt(p.dn)}</b></div><div class="z-bar"><i style="width:${p.dn}%;background:${zCCcol(p.dn)}"></i></div><div class="z-sub" style="margin-top:3px">${p.v} de ${D.N} clientes · ${p.dn >= 60 ? '✅ sobre el 60% objetivo' : 'faltan ' + Math.max(0, Math.ceil(0.6 * D.N - p.v)) + ' para el 60%'}</div></div>`).join('');
+      const cliH = D.cl.slice().sort((a, b) => a.ok - b.ok || zSeq(a.c) - zSeq(b.c)).map(x => `<div class="nav-li" data-c="cli" data-k="${x.cod}"><span class="nav-n" style="background:${x.ok === 9 ? '#dcfce7' : '#fef3c7'};color:${x.ok === 9 ? '#166534' : '#92400e'}">${x.ok}/9</span><div class="nav-li-t"><b>${zEsc(x.c.nom)}</b><span>${zEsc(x.c.com || '')} · ${zEsc(x.c.ruta || '')}${x.miss.length ? ' · falta: ' + zEsc(x.miss.map(n => n.replace(/ (SJ|LP)$/, '').replace(' 500 gr', '')).join(', ')) : ' · ✅ completo'}</span></div></div>`).join('');
+      m.innerHTML = `<div class="snd-b"><div class="reg-t">🏆 Concurso FFVV Diciembre</div>
+        <div class="z-sub">Ventas del 1 al 27 de diciembre (facturación) · se promedia el DN de 9 SKUs en tus clientes concurso.</div>
+        <div class="zcc-sum"><div><b style="color:${zCCcol(D.avg)}">${zCCfmt(D.avg)}</b><span>DN promedio</span></div><div><b>${D.tr ? D.tr[1].replace('Tramo ', 'T') : '—'}</b><span>${D.tr ? formatCLP(D.tr[2]) : 'sin tramo'}</span></div><div><b>${D.next ? D.need : '🏆'}</b><span>${D.next ? 'ventas para ' + D.next + '%' : 'tramo máximo'}</span></div></div>
+        ${D.next && !D.cerrado ? `<div class="zcc-tip">💡 Cada producto del concurso que le vendes a un cliente concurso suma. Con <b>${D.left ? Math.ceil(D.need / D.left) : D.need}</b> por día de venta llegas al ${D.next}% antes del 27/12. Prioriza los SKUs más bajos (arriba en la lista).</div>` : ''}
+        <div class="nav-seg"><button class="${zCCtab === 'sku' ? 'on' : ''}" data-c="tab" data-t="sku">📦 Por producto</button><button class="${zCCtab === 'cli' ? 'on' : ''}" data-c="tab" data-t="cli">👥 Por cliente (${D.N})</button></div>
+        <div style="margin-top:10px">${zCCtab === 'sku' ? skuH : cliH}</div>
+        <div class="reg-row" style="margin-top:12px"><button class="reg-b" data-c="edit">✏️ Cambiar clientes</button><button class="reg-b si" data-c="rep">📤 Reporte</button></div>
+        <div class="z-hint" style="margin-top:8px">Cuenta lo que marques como ✅ compró en la ficha (también desde el seguimiento diario). El resultado oficial es el reporte de la empresa del 28/12.</div>
+        <button class="reg-b" data-c="x" style="width:100%;margin-top:10px">Cerrar</button></div>`;
+      m.classList.add('on');
+    }
+    // Cambiar clientes del concurso a mano
+    let zCCq = '';
+    function zCCedit() {
+      let m = document.getElementById('cce-modal');
+      if (!m) {
+        m = document.createElement('div'); m.id = 'cce-modal'; m.className = 'snd-m'; document.body.appendChild(m);
+        m.onclick = e => {
+          if (e.target === m) { m.classList.remove('on'); zCCrefresh(); return; } const b = e.target.closest('[data-e]'); if (!b) return; const a = b.dataset.e;
+          if (a === 'x') { m.classList.remove('on'); zCCrefresh(); zCCopen(); return; }
+          if (a === 't') { const L = zCClist().slice(), k = String(b.dataset.k), i = L.indexOf(k); if (i >= 0) L.splice(i, 1); else L.push(k); zCCs.cl = L; zCCsave(); zCCeditRender(); }
+          if (a === 'auto' && confirm('¿Volver al Top 30 automático (los 30 clientes de cobertura con más venta)?')) { zCCs.cl = null; zCCsave(); zCCeditRender(); }
+        };
+        m.addEventListener('input', e => { if (e.target.id === 'cce-q') { zCCq = e.target.value; zCCeditRender(true); } });
+      }
+      zCCq = ''; zCCeditRender(); m.classList.add('on');
+    }
+    function zCCeditRender(keep) {
+      const m = document.getElementById('cce-modal'), L = zCClist(), q = zNorm(zCCq);
+      const rows = DATA.clientes.filter(c => zIsCob(c) || L.includes(String(c.cod))).filter(c => !q || zNorm(c.nom + ' ' + (c.com || '')).includes(q))
+        .sort((a, b) => (L.includes(String(b.cod)) - L.includes(String(a.cod))) || (((b._b && b._b.vta) || 0) - ((a._b && a._b.vta) || 0))).slice(0, 80)
+        .map(c => { const on = L.includes(String(c.cod)); return `<div class="nav-li" data-e="t" data-k="${c.cod}"><span class="nav-n" style="background:${on ? '#f59e0b' : '#eef2f5'};color:${on ? '#fff' : '#7b8794'}">${on ? '🏆' : '+'}</span><div class="nav-li-t"><b>${zEsc(c.nom)}</b><span>${zEsc(c.com || '')} · ${zEsc(c.rel || '')} · ${zEsc(c.ruta || '')}${c._b && c._b.vta ? ' · ' + zBaseTxt + ' ' + formatCLP(c._b.vta) : ''}</span></div><span class="nav-li-d">${on ? 'Quitar' : 'Agregar'}</span></div>`; }).join('');
+      const listH = `<div id="cce-l">${rows || '<div class="z-sub">Sin resultados.</div>'}</div>`;
+      if (keep && document.getElementById('cce-l')) { document.getElementById('cce-l').outerHTML = listH; document.getElementById('cce-cnt').textContent = L.length; return; }
+      m.innerHTML = `<div class="snd-b"><div class="reg-t">✏️ Clientes del concurso (<span id="cce-cnt">${L.length}</span>)</div>
+        <div class="z-sub">${zCCs.cl ? 'Lista cambiada a mano.' : 'Top 30 automático: tus 30 clientes de cobertura con más venta (' + zBaseTxt + ').'} Toca un cliente para agregarlo o quitarlo. Los del concurso aparecen primero.</div>
+        <input id="cce-q" placeholder="🔍 Buscar cliente o comuna" value="${zEsc(zCCq)}" style="width:100%;margin-top:10px;padding:12px;border:1.5px solid #d5dce2;border-radius:12px;font-size:1rem;box-sizing:border-box">
+        <div style="margin-top:8px;max-height:52vh;overflow:auto">${listH}</div>
+        <div class="reg-row" style="margin-top:10px"><button class="reg-b" data-e="auto">↺ Top 30 automático</button><button class="reg-b si" data-e="x">Listo</button></div></div>`;
+    }
+    function zCCrefresh() { try { zCCcard(); if (currentScreenId === 'screen-list') renderClientListPage(); if (currentScreenId === 'screen-detail' && state.selectedClient) openClientDetail(state.selectedClient.cod); } catch (e) {} }
+
+    // ---- Ficha: color dorado, etiqueta y productos del concurso ----
+    function zCCdetail() {
+      if (!zCCon()) return; const c = state.selectedClient; if (!c) return; const top = document.querySelector('.detail-top-card'); if (!top) return;
+      const isC = zCCis(c); top.classList.toggle('zcc-card', isC);
+      let b = document.getElementById('z-ccbadge'); if (!b) { b = document.createElement('div'); b.id = 'z-ccbadge'; top.insertBefore(b, top.firstChild); b.addEventListener('click', e => { const t = e.target.closest('[data-cc]'); if (!t || !state.selectedClient) return; const L = zCClist().slice(), k = String(state.selectedClient.cod), i = L.indexOf(k); if (t.dataset.cc === 'add' && i < 0) L.push(k); if (t.dataset.cc === 'del' && i >= 0 && confirm('¿Quitar a este cliente del concurso?')) L.splice(i, 1); else if (t.dataset.cc === 'del') return; zCCs.cl = L; zCCsave(); zCCrefresh(); }); }
+      if (isC) { const s = zCCsold(zCCmes(), String(c.cod)), ok = zCC.sku.filter(k => s[zNorm(k[1])]).length; b.innerHTML = `<div class="zcc-badge"><span>🏆 CLIENTE CONCURSO · ${ok}/9 productos</span><button data-cc="del">Quitar</button></div>`; }
+      else b.innerHTML = zIsCob(c) ? `<div class="zcc-add"><button data-cc="add">🏆 Agregar al concurso</button></div>` : '';
+    }
+    (function () { const o = openClientDetail; openClientDetail = function (cod) { o(cod); try { zCCdetail(); } catch (e) { console.error(e); } }; })();
+    (function () {
+      const o = renderReg; renderReg = function () {
+        o(); const c = state.selectedClient; if (!c || !zCCon() || !zCCis(c) || REG_HOY > zCC.hasta) return;
+        const card = document.querySelector('#detail-registro-container .reg-card'); if (!card) return;
+        const r = regGet(c.cod), ms = monthSold(c.cod);
+        const chips = zCC.sku.map(k => { const n = k[1], st = zKget(r, n); regItems.push({ grp: 'K', label: n }); const i = regItems.length - 1; return regChip((st === 1 ? '✅ ' : st === 2 ? '👁 ' : ms[n] ? '☑ ' : '') + n, st === 1 ? 'v' : st === 2 ? 'm' : ms[n] ? 'pv' : '', i, 'k'); }).join('');
+        const box = document.createElement('div'); box.className = 'zcc-reg'; box.innerHTML = `<div class="reg-sub" style="color:#92400e;margin-top:0">🏆 CONCURSO DICIEMBRE · 9 SKUs</div><div class="reg-chips">${chips}</div>`;
+        const slot = card.querySelector('#zcc-slot'); if (slot) slot.replaceWith(box); else { const row = card.querySelector('.reg-row'); const hint = card.querySelector('.z-hint'); (hint || row).insertAdjacentElement('afterend', box); }
+        try { zCCdetail(); } catch (e) {}
+      };
+    })();
+    // Lista de la ruta: borde dorado y etiqueta
+    (function () {
+      const o = renderClientListPage; renderClientListPage = function () {
+        o(); if (!zCCon()) return; const pg = (state.displayClients || []).slice((state.currentPage - 1) * 10, state.currentPage * 10), M = zCCmes(), L = zCClist();
+        document.querySelectorAll('#screen-list .client-card').forEach((card, i) => { const c = pg[i]; if (!c || !L.includes(String(c.cod))) return; card.classList.add('zcc-li'); const s = zCCsold(M, String(c.cod)), ok = zCC.sku.filter(k => s[zNorm(k[1])]).length, t = document.createElement('span'); t.className = 'grp-tag zcc-tag'; t.textContent = '🏆 Concurso ' + ok + '/9'; card.appendChild(t); });
+      };
+    })();
+    // Refrescar tarjeta al guardar
+    (function () { const o = regSave; regSave = function () { o.apply(this, arguments); try { zCCcard(); } catch (e) {} }; })();
+
+    // ---- Reporte del concurso (imagen y texto) ----
+    if (zCCon()) RK.push(['C', '🏆 Concurso']);
+    (function () {
+      const oi = covImg; covImg = function (k) { return k === 'C' ? zCCimg() : oi(k); };
+      const ot = covText; covText = function (k) { if (k !== 'C') return ot(k); const D = zCCdata(); let t = `🏆 CONCURSO FFVV DICIEMBRE\n${DATA.vendedor} · ${REG_HOY}\n\nDN promedio: ${zCCfmt(D.avg)} (${D.N} clientes concurso)\n${D.tr ? D.tr[1] + ' · Gift Card ' + formatCLP(D.tr[2]) : 'Aún sin tramo'}\n\n`; D.per.forEach(p => { t += `• ${p.sku} ${p.n}: ${zCCfmt(p.dn)} (${p.v}/${D.N})\n`; }); return t; };
+    })();
+    function zCCimg() {
+      const D = zCCdata(), W = 1080, H = 470 + 9 * 54 + 260, [cv, g] = mkCv(W, H);
+      hdr(g, W, 'CONCURSO FFVV DICIEMBRE', DATA.vendedor, '#78350f', '#b45309');
+      const fe = new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); txx(g, fe.charAt(0).toUpperCase() + fe.slice(1) + '  ·  Vigencia 1 al 27 de diciembre', 40, 160, '24px Arial', '#fde68a');
+      const kp = (x, l, v, c) => { rrr(g, x, 200, 320, 110, 16, '#fff'); rrr(g, x, 200, 8, 110, 4, c); txx(g, String(v), x + 30, 262, 'bold 46px Arial', c); txx(g, l, x + 30, 292, '21px Arial', '#7b8794'); };
+      kp(40, 'DN promedio', zCCfmt(D.avg), zCCcol(D.avg)); kp(380, D.tr ? D.tr[1] : 'Tramo', D.tr ? formatCLP(D.tr[2]) : 'Sin tramo', D.tr ? '#b45309' : '#7b8794'); kp(720, 'Clientes concurso', D.N, '#17212b');
+      txx(g, 'DN POR SKU (clientes concurso que compraron)', 40, 355, 'bold 24px Arial', '#17212b'); rrr(g, 40, 372, 1000, 46, 12, '#17212b');
+      txx(g, 'SKU / Producto', 60, 403, 'bold 20px Arial', '#fff'); [['Compraron', 640], ['Objetivo', 760], ['DN', 960]].forEach(a => txx(g, a[0], a[1], 403, 'bold 19px Arial', '#fff', 'center'));
+      D.per.forEach((p, i) => { const y = 418 + i * 54, c = zCCcol(p.dn); rrr(g, 40, y, 1000, 54, 0, i % 2 ? '#f5f8f7' : '#fff'); g.font = '22px Arial'; txx(g, p.sku, 60, y + 35, 'bold 20px Arial', '#7b8794'); pnm(g, fitT(g, p.n, 400), 140, y + 36, '22px Arial', '#17212b');
+        txx(g, p.v + '/' + D.N, 640, y + 36, 'bold 23px Arial', '#1f7a4f', 'center'); txx(g, '60%', 760, y + 36, '22px Arial', '#7b8794', 'center'); rrr(g, 830, y + 20, 100, 14, 7, '#e3e9ec'); if (p.dn) rrr(g, 830, y + 20, Math.max(8, p.dn), 14, 7, c); txx(g, zCCfmt(p.dn), 1020, y + 36, 'bold 23px Arial', c, 'right'); });
+      const y = 418 + 9 * 54 + 30; txx(g, 'TRAMOS', 40, y + 20, 'bold 24px Arial', '#17212b');
+      [['Tramo 1', '50% – 60%', '$40.000', 50], ['Tramo 2', '60% – 70%', '$70.000', 60], ['Tramo 3', '+70%', '$100.000', 70]].forEach((t, i) => { const x = 40 + i * 340, on = D.tr && D.tr[1] === t[0]; rrr(g, x, y + 40, 320, 100, 16, on ? '#fef3c7' : '#fff'); if (on) { g.strokeStyle = '#d97706'; g.lineWidth = 4; g.beginPath(); g.roundRect ? g.roundRect(x, y + 40, 320, 100, 16) : g.rect(x, y + 40, 320, 100); g.stroke(); } txx(g, t[0] + (on ? '  ✓' : ''), x + 24, y + 78, 'bold 24px Arial', on ? '#b45309' : '#17212b'); txx(g, 'DN ' + t[1] + ' · ' + t[2], x + 24, y + 115, '21px Arial', '#5d6976'); });
+      txx(g, 'Según lo registrado en la app · CIAL Seguimiento Diario', 40, H - 25, '18px Arial', '#a9b3bd'); brandsRow(g); return cv;
+    }
+
+    // ---- Inicio ----
+    document.addEventListener('DOMContentLoaded', () => setTimeout(zCCcard, 1000));
+    (function () { const ss = switchScreen; switchScreen = function (id, p) { ss(id, p); if (id === 'screen-filter') { try { zCCcard(); } catch (e) {} } }; })();
+    (function () { const s = document.createElement('style'); s.textContent = `
+      #z-cc{margin:0 0 14px;cursor:pointer}.zcc{background:linear-gradient(135deg,#fffbeb,#fef3c7);border:2px solid #f59e0b;border-radius:20px;padding:14px;color:#17212b}
+      .zcc-h{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:1rem;color:#92400e}.zcc-d{font-size:.7rem;font-weight:800;background:#fff;border-radius:999px;padding:3px 9px;color:#b45309}
+      .zcc-m{display:flex;gap:12px;align-items:center;margin-top:8px}.zcc-big{font-size:2.2rem;font-weight:900;line-height:1}.zcc-m div:last-child{font-size:.8rem;line-height:1.35}.zcc-m span{color:#5d6976}
+      .zcc-bar{position:relative;height:12px;background:#fde68a;border-radius:9px;margin-top:12px;overflow:visible}.zcc-bar i{display:block;height:100%;border-radius:9px}.zcc-bar s{position:absolute;top:-3px;width:2px;height:18px;background:#92400e;opacity:.55}
+      .zcc-lg{position:relative;height:16px;font-size:.58rem;font-weight:800;color:#92400e;margin-top:3px}.zcc-lg span{position:absolute;transform:translateX(-50%);white-space:nowrap}.zcc-tr{display:flex;justify-content:flex-end;gap:10px;font-size:.62rem;font-weight:800;color:#b45309}.zcc-h span:first-child{white-space:nowrap}
+      .zcc-go{text-align:right;font-size:.75rem;font-weight:900;color:#b45309;margin-top:6px}
+      .zcc-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0 8px}.zcc-sum div{background:#fffbeb;border:1.5px solid #fcd34d;border-radius:12px;text-align:center;padding:8px 2px}.zcc-sum b{display:block;font-size:1.25rem;font-weight:900}.zcc-sum span{font-size:.64rem;font-weight:800;color:#92400e;text-transform:uppercase}
+      .zcc-tip{background:#f0fdf4;border-radius:12px;padding:10px;font-size:.8rem;line-height:1.4;margin-bottom:10px;color:#14532d}
+      .zcc-sk{padding:9px 0;border-bottom:1px solid #edf2f1}.zcc-skt{display:flex;justify-content:space-between;align-items:center;gap:8px}.zcc-skt span{display:flex;align-items:center;min-width:0;font-size:.86rem}.zcc-skt i{font-style:normal;font-size:.66rem;color:#7b8794;margin-left:6px;white-space:nowrap}
+      .detail-top-card.zcc-card{border:3px solid #f59e0b!important;box-shadow:0 0 0 4px rgba(245,158,11,.18)!important}
+      .zcc-badge{display:flex;justify-content:space-between;align-items:center;gap:8px;background:linear-gradient(90deg,#f59e0b,#d97706);color:#fff;border-radius:12px;padding:7px 10px;margin-bottom:10px;font-weight:900;font-size:.8rem}
+      .zcc-badge button{background:rgba(255,255,255,.25);color:#fff;border:0;border-radius:999px;padding:4px 10px;font-weight:800;font-size:.7rem}
+      .zcc-add{margin-bottom:8px;text-align:right}.zcc-add button{background:#fffbeb;border:1.5px dashed #f59e0b;color:#b45309;border-radius:999px;padding:5px 12px;font-weight:800;font-size:.72rem}
+      .zcc-reg{background:#fffbeb;border:1.5px solid #fcd34d;border-radius:14px;padding:10px;margin-top:14px}
+      .client-card.zcc-li{border-left:6px solid #f59e0b!important;background:linear-gradient(90deg,#fffbeb,#fff 40%)!important}.zcc-tag{background:#d97706!important}`; document.head.appendChild(s); })();
+  </script>
+
+  <script>
+    // ===================== v21: INICIO MÁS LIMPIO — orden: saludo · día de visita · concurso · clima · relevancia · foto · respaldo =====================
+    function zCCfalta(c) { try { if (!zCCon() || !zCClist().includes(String(c.cod))) return false; const s = zCCsold(zCCmes(), String(c.cod)); return zCC.sku.filter(k => s[zNorm(k[1])]).length < zCC.sku.length; } catch (e) { return false; } }
+    function zHomeOrder() {
+      const s = document.getElementById('screen-filter'); if (!s) return;
+      const card = id => { const e = document.getElementById(id); return e ? e.closest('.card') : null; };
+      const seq = [document.getElementById('zone-scope-bar'), document.getElementById('z-inst'), s.querySelector('.hero-box'), document.getElementById('alert-no-day'), card('day-grid-container'),
+        document.getElementById('z-cc'), document.getElementById('z-wx'), card('relev-grid-container'), document.getElementById('team-photo'), document.getElementById('missing-clients-banner'), document.getElementById('bk-card')].filter(Boolean);
+      const rest = [...s.children].filter(e => !seq.includes(e));
+      seq.forEach(e => s.appendChild(e)); rest.forEach(e => s.appendChild(e));
+      const rd = card('relev-grid-container'), ds = rd && rd.querySelector('.section-desc'); if (ds) ds.textContent = 'Opcional: si eliges un grupo antes de tocar el día, la ruta muestra solo esos clientes.';
+    }
+    document.addEventListener('DOMContentLoaded', () => { zHomeOrder(); setTimeout(zHomeOrder, 1300); setTimeout(zHomeOrder, 3000); });
+    (function () { const ss = switchScreen; switchScreen = function (id, p) { ss(id, p); if (id === 'screen-filter') { try { zHomeOrder(); } catch (e) {} } }; })();
+    (function () { const s = document.createElement('style'); s.textContent = `#screen-filter .hero-box .brand-strip{display:none!important}#screen-filter #bk-card{margin-top:14px}`; document.head.appendChild(s); })();
+  </script>
 </body>
 </html>
