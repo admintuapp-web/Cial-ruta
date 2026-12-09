@@ -8783,19 +8783,7 @@
       const D = zRepDays(), cur = zRepDay || zToday;
       top.innerHTML = `<label>📅 Reporte del día</label><select id="z-rday">${D.map(d => `<option value="${d}" ${d === cur ? 'selected' : ''}>${zDayTxt(d)}${d !== zToday && zDayHas(d) ? ' ✓' : ''}</option>`).join('')}</select>`;
       document.getElementById('z-rday').onchange = e => { zRepDay = e.target.value === zToday ? null : e.target.value; regOpen(); };
-      let vb = document.getElementById('z-vta-box');
-      if (!vb) { vb = document.createElement('div'); vb.id = 'z-vta-box'; vb.className = 'z-vta'; box.appendChild(vb); }
-      const d = cur, mk = zBillMes(d), a = (() => { let s = 0, n = 0; Object.keys(zVta).forEach(x => { if (zBillMes(x) === mk) { s += +zVta[x] || 0; n++; } }); return { s, n }; })(), kp = zKpi[mk];
-      const dif = kp != null ? a.s - kp : null, ok = dif != null && Math.abs(dif) <= Math.max(1000, kp * 0.005);
-      vb.innerHTML = `<div class="reg-t" style="font-size:1rem">💰 Venta diaria vs KPI del jefe</div>
-        <label>Venta del ${zDayTxt(d)}</label><input id="z-vta-in" type="text" inputmode="numeric" placeholder="$ 0" value="${zVta[d] != null ? Math.round(zVta[d]).toLocaleString('es-CL') : ''}">
-        <div class="z-vta-l">Acumulado facturación ${zMesTxt(mk)} (lo que ingresaste, ${a.n} día${a.n === 1 ? '' : 's'}): <b>${z$(a.s)}</b></div>
-        <label>Venta acumulada según KPI del jefe</label><input id="z-kpi-in" type="text" inputmode="numeric" placeholder="$ 0" value="${kp != null ? Math.round(kp).toLocaleString('es-CL') : ''}">
-        ${dif != null ? `<div class="z-vta-r ${ok ? 'ok' : 'bad'}">${ok ? '✅ Cuadra con el KPI' : (dif > 0 ? '⚠️ Tú tienes ' + z$(dif) + ' más que el KPI' : '⚠️ Tú tienes ' + z$(-dif) + ' menos que el KPI')}</div>` : ''}
-        ${mk === ZMTD.mes ? `<div class="z-vta-l" style="color:#64748b">Archivo de la empresa al ${ZMTD.fecha.slice(8)}-${ZMTD.fecha.slice(5, 7)}: ${z$(ZMTD.vta)}</div>` : ''}`;
-      const num = s => { const v = String(s).replace(/[^\d]/g, ''); return v === '' ? null : +v; };
-      document.getElementById('z-vta-in').onchange = e => { const v = num(e.target.value); if (v == null) delete zVta[d]; else zVta[d] = v; zVtaSave(); regOpen(); };
-      document.getElementById('z-kpi-in').onchange = e => { const v = num(e.target.value); if (v == null) delete zKpi[mk]; else zKpi[mk] = v; zVtaSave(); regOpen(); };
+      zVtaBox(box);
     }
     (function () { const o = regOpen; regOpen = function (k) { o(k); try { zRepExtras(); } catch (e) { console.error(e); } }; })();
     (function () { const s = document.createElement('style'); s.textContent = `.z-rday{display:flex;align-items:center;gap:8px;margin-top:8px;background:#f1f5f9;border-radius:12px;padding:8px 10px}.z-rday label{font-weight:800;font-size:.85rem;color:#17212b;white-space:nowrap}.z-rday select{flex:1;padding:8px;border-radius:10px;border:1.5px solid #cbd5e1;font-size:.95rem;font-weight:700;background:#fff}
@@ -8831,6 +8819,123 @@
     }
     (function () { const o = covImg; covImg = function (k) { const cv = o(k); return k === 'R' ? zWithDay(() => zR12Add(cv)) : cv; }; })();
     (function () { const o = covText; covText = function (k) { let t = o(k); if (k !== 'R') return t; return zWithDay(() => { const R = zR12Rows(), A = PR.A || []; t += '\n👥 CLIENTE POR CLIENTE\n'; R.forEach(x => { t += `\n${x.f.length ? (x.v.length ? '🟡' : '🔴') : '🟢'} ${x.c.nom}${x.c.com ? ' · ' + x.c.com : ''} (${x.c.rel || ''}) · ${x.v.length}/${A.length}\n   ✅ Vendido: ${x.v.length ? x.v.map(n => x.h.includes(n) ? n + ' (hoy)' : n).join(', ') : '—'}\n   ❌ Falta: ${x.f.length ? x.f.join(', ') : 'nada, ¡completo!'}\n`; }); return t; }); }; })();
+  </script>
+  <script>
+    // ===================== v24: Mi venta vs KPI de la empresa (el KPI llega 2 días hábiles después de la venta) =====================
+    let zKpiD = {}; try { zKpiD = JSON.parse(localStorage.getItem('rm_kpi_v2') || '') || {}; } catch (e) { zKpiD = {}; }
+    const zKpiSave = () => { try { localStorage.setItem('rm_kpi_v2', JSON.stringify(zKpiD)); localStorage.setItem('rm_vta_v1', JSON.stringify(zVta)); } catch (e) {} };
+    const zDt = d => new Date(d + 'T12:00:00'), zAdd = (d, n) => { const x = zDt(d); x.setDate(x.getDate() + n); return zYmd(x); };
+    const zWd = d => { const w = zDt(d).getDay(); return w >= 1 && w <= 5; };
+    function zAddBD(d, n) { let x = d; const s = n < 0 ? -1 : 1; for (let i = 0; i < Math.abs(n);) { x = zAdd(x, s); if (zWd(x)) i++; } return x; }
+    const zPrevBD = d => { let x = d; while (!zWd(x)) x = zAdd(x, -1); return x; };
+    const zArrival = d => zAddBD(zPrevBD(d), 2);              // venta del día d → KPI que llega ese día
+    const zCutS = a => zAddBD(a, -2);                           // KPI que llega el día a → incluye ventas hasta este día hábil
+    const zCutE = a => zAdd(zAddBD(zCutS(a), 1), -1);           // … incluyendo el sábado/domingo si fue viernes
+    const zMesStart = mk => { const p = mk.split('-').map(Number); return zYmd(new Date(p[0], p[1] - 1, 0)); };
+    const zD5 = d => d.slice(8) + '-' + d.slice(5, 7);
+    function zKpiRows() {
+      const A = Object.keys(zKpiD).sort(), out = [];
+      A.forEach((a, i) => {
+        const S = zCutS(a), E = zCutE(a), mk = zBillMes(S), pa = A[i - 1], same = pa && zBillMes(zCutS(pa)) === mk;
+        const st = same ? zAdd(zCutE(pa), 1) : zMesStart(mk), kpi = same ? zKpiD[a] - zKpiD[pa] : zKpiD[a];
+        let mine = 0; const miss = []; for (let d = st; d <= E; d = zAdd(d, 1)) { if (zVta[d] != null) mine += +zVta[d] || 0; else if (zWd(d) && !zFERIADOS.includes(d)) miss.push(d); }
+        out.push({ a, st, E, S, mk, kpi, acc: zKpiD[a], mine, miss, dif: kpi - mine, inc: same });
+      });
+      return out.reverse();
+    }
+    function zVtaBox(box) {
+      let vb = document.getElementById('z-vta-box'); if (!vb) { vb = document.createElement('div'); vb.id = 'z-vta-box'; vb.className = 'z-vta'; box.appendChild(vb); }
+      const T = zToday, sd = vb.dataset.sd || zRepDay || T, ad = vb.dataset.ad || (zWd(T) ? T : zAddBD(T, -1));
+      const sOpts = [], aOpts = []; for (let i = 0, d = T; i < 21; i++, d = zAdd(d, -1)) { if (zDt(d).getDay() !== 0 || zVta[d] != null) sOpts.push(d); if (zWd(d) || zKpiD[d] != null) aOpts.push(d); }
+      const opt = (L, v, f) => L.map(d => `<option value="${d}" ${d === v ? 'selected' : ''}>${zDayTxt(d)}${f(d) ? ' ✓' : ''}</option>`).join('');
+      const fmt = v => v != null ? Math.round(v).toLocaleString('es-CL') : '';
+      const R = zKpiRows(), lastE = R.length ? R[0].E : null, pend = Object.keys(zVta).filter(d => !lastE || d > lastE).sort();
+      const res = R.slice(0, 6).map(r => {
+        const ok = Math.abs(r.dif) <= 1000, part = r.miss.length > 0;
+        const msg = part ? `<div class="z-k-w">${r.inc ? '📝 Para comparar, anota tu venta del: ' : '📌 Este KPI queda como punto de partida: desde el próximo KPI la app compara día a día. Si quieres comparar también este, anota tu venta del: '}${r.miss.map(zDayTxt).join(', ')}</div>`
+          : ok ? `<div class="z-k-r ok">✅ Cuadra</div>` : r.dif < 0 ? `<div class="z-k-r bad">⚠️ La empresa registra ${z$(-r.dif)} MENOS de lo que tú vendiste. Revisa ese pedido.</div>` : `<div class="z-k-r mid">ℹ️ La empresa registra ${z$(r.dif)} más de lo que anotaste.</div>`;
+        return `<div class="z-k-i"><div class="z-k-h">KPI del ${zDayTxt(r.a)} · ventas del ${zD5(r.st)} al ${zD5(r.S)}</div>
+          <div class="z-k-g"><span>${r.inc ? 'KPI sumó' : 'KPI acumulado'}</span><b>${z$(r.kpi)}</b><span>Tú anotaste</span><b>${z$(r.mine)}</b></div>${r.inc ? `<div class="z-k-s">Acumulado del mes en el KPI: ${z$(r.acc)}</div>` : ''}${msg}</div>`;
+      }).join('');
+      vb.innerHTML = `<div class="reg-t" style="font-size:1rem">💰 Mi venta vs KPI de la empresa</div>
+        <div class="z-k-step">1️⃣ Anota lo que vendiste</div>
+        <div class="z-k-row"><select id="z-sd">${opt(sOpts, sd, d => zVta[d] != null)}</select><input id="z-vta-in" type="text" inputmode="numeric" placeholder="$ 0" value="${fmt(zVta[sd])}"></div>
+        <div class="z-k-n">Se factura al día hábil siguiente y aparece en el <b>KPI del ${zDayTxt(zArrival(sd))}</b>.</div>
+        <div class="z-k-step">2️⃣ Cuando llegue el KPI, anota el acumulado del mes</div>
+        <div class="z-k-row"><select id="z-ad">${opt(aOpts, ad, d => zKpiD[d] != null)}</select><input id="z-kpi-in" type="text" inputmode="numeric" placeholder="$ 0" value="${fmt(zKpiD[ad])}"></div>
+        <div class="z-k-n">El KPI del ${zDayTxt(ad)} trae tus ventas hasta el <b>${zDayTxt(zCutS(ad))}</b>.${ZMTD && zBillMes(zCutS(ad)) === ZMTD.mes && ad === ZMTD.fecha ? ` (El archivo de la empresa de ese día dice ${z$(ZMTD.vta)}.)` : ''}</div>
+        <div class="z-k-step">3️⃣ Resultado</div>
+        ${res || '<div class="z-k-n">Aún no anotas ningún KPI.</div>'}
+        ${pend.length ? `<div class="z-k-p"><b>⏳ Ventas que aún no llegan al KPI</b>${pend.map(d => `<div>${zDayTxt(d)}: ${z$(zVta[d])} → llega en el KPI del ${zDayTxt(zArrival(d))}</div>`).join('')}</div>` : ''}`;
+      const num = s => { const v = String(s).replace(/[^\d]/g, ''); return v === '' ? null : +v; }, $ = id => document.getElementById(id);
+      $('z-sd').onchange = e => { vb.dataset.sd = e.target.value; zVtaBox(box); };
+      $('z-ad').onchange = e => { vb.dataset.ad = e.target.value; zVtaBox(box); };
+      $('z-vta-in').onchange = e => { const v = num(e.target.value); if (v == null) delete zVta[sd]; else zVta[sd] = v; zKpiSave(); if (sd === (zRepDay || zToday)) regOpen(); else zVtaBox(box); };
+      $('z-kpi-in').onchange = e => { const v = num(e.target.value); if (v == null) delete zKpiD[ad]; else zKpiD[ad] = v; zKpiSave(); zVtaBox(box); };
+    }
+    (function () { const s = document.createElement('style'); s.textContent = `.z-k-step{font-weight:900;color:#14532d;margin-top:12px;font-size:.92rem}.z-k-row{display:flex;gap:8px;margin-top:6px}.z-k-row select{flex:1.1;padding:8px;border-radius:10px;border:1.5px solid #bbf7d0;font-weight:700;font-size:.9rem;background:#fff;min-width:0}.z-k-row input{flex:1;min-width:0;margin-top:0!important}
+      .z-k-n{font-size:.8rem;color:#475569;margin-top:5px}.z-k-i{background:#fff;border:1px solid #d1fae5;border-radius:12px;padding:9px 10px;margin-top:8px}.z-k-h{font-weight:800;font-size:.82rem;color:#17212b}.z-k-g{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:.85rem;margin-top:5px}.z-k-g b{text-align:right}.z-k-s{font-size:.75rem;color:#64748b;margin-top:3px}
+      .z-k-r{margin-top:7px;padding:7px 9px;border-radius:9px;font-weight:800;font-size:.85rem}.z-k-r.ok{background:#dcfce7;color:#166534}.z-k-r.bad{background:#fee2e2;color:#991b1b}.z-k-r.mid{background:#e0f2fe;color:#075985}.z-k-w{margin-top:7px;font-size:.8rem;color:#92400e;background:#fef3c7;border-radius:9px;padding:7px 9px}
+      .z-k-p{margin-top:10px;font-size:.82rem;color:#334155;background:#fff;border:1px dashed #86efac;border-radius:12px;padding:8px 10px}.z-k-p b{display:block;margin-bottom:3px;color:#14532d}`; document.head.appendChild(s); })();
+  </script>
+  <script>
+    // ===================== v25: Mi venta vs KPI — simple: cada KPI trae la facturación de un día = tu venta del día hábil anterior =====================
+    let zKB = {}; try { zKB = JSON.parse(localStorage.getItem('rm_kpi_v3') || '') || {}; } catch (e) { zKB = {}; }
+    const zKBSave = () => { try { localStorage.setItem('rm_kpi_v3', JSON.stringify(zKB)); localStorage.setItem('rm_vta_v1', JSON.stringify(zVta)); } catch (e) {} };
+    const zBillDay = d => zAddBD(d, 1);                                   // venta del día d → se factura el día hábil siguiente
+    const zSalesOf = b => { const s = zAddBD(b, -1), out = []; for (let d = s; d < b; d = zAdd(d, 1)) out.push(d); return out; };  // facturación del día b = ventas desde el día hábil anterior (incluye sábado)
+    const zKDay = d => { const x = zDt(d); return ['DOMINGO', 'LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO'][x.getDay()] + ' ' + d.slice(8) + '/' + ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'][x.getMonth()]; };
+    const zMil = v => { if (v == null) return null; return v < 100000 ? v * 1000 : v; };  // el KPI viene en miles (5.139 = $5.139.000)
+    function zVtaBox(box) {
+      let vb = document.getElementById('z-vta-box'); if (!vb) { vb = document.createElement('div'); vb.id = 'z-vta-box'; vb.className = 'z-vta'; box.appendChild(vb); }
+      const T = zToday, sd = vb.dataset.sd || zRepDay || T, kd = zAddBD(sd, -1), K = zKB[kd] || {}, H = sd === T ? 'hoy' : 'el ' + zDayTxt(sd);
+      const chk = (() => { if (!K || K.d == null) return ''; const S = zSalesOf(kd), my = S.filter(d => zVta[d] != null); if (!my.length) return `<div class="z-k-w">📝 No tienes anotada tu venta del ${S.filter(d => zDt(d).getDay() !== 0).map(d => zDayTxt(d)).join(' + ')}, así que este KPI no se puede comparar. Desde tu venta de hoy en adelante sí.</div>`;
+        const m = my.reduce((s, d) => s + (+zVta[d] || 0), 0), df = K.d - m; return `<div class="z-k-r ${Math.abs(df) <= 1000 ? 'ok' : df < 0 ? 'bad' : 'mid'}">${Math.abs(df) <= 1000 ? '✅ Cuadra' : df < 0 ? '⚠️ Diferencia: la empresa facturó ' + z$(-df) + ' MENOS' : 'ℹ️ La empresa facturó ' + z$(df) + ' más'} · tú ${z$(m)} vs KPI ${z$(K.d)}</div>`; })();
+      const sOpts = [], kOpts = []; for (let i = 0, d = T; i < 21; i++, d = zAdd(d, -1)) { if (zDt(d).getDay() !== 0 || zVta[d] != null) sOpts.push(d); const b = zAddBD(d, -1); if (zWd(d) && !kOpts.includes(b)) kOpts.push(b); }
+      const fm = v => v != null && v !== '' ? Math.round(v).toLocaleString('es-CL') : '', inK = v => v != null ? Math.round(v / 1000).toLocaleString('es-CL') : '';
+      // filas: un día de facturación = una fila
+      const B = new Set(); Object.keys(zVta).forEach(d => B.add(zBillDay(d))); Object.keys(zKB).forEach(b => B.add(b));
+      const rows = [...B].sort().reverse().slice(0, 12).map(b => {
+        const S = zSalesOf(b), my = S.filter(d => zVta[d] != null), mine = my.reduce((s, d) => s + (+zVta[d] || 0), 0), k = zKB[b] && zKB[b].d != null ? zKB[b].d : null;
+        let st, cls = '';
+        if (k == null) { st = zAddBD(b, 1) > T ? `⏳ llega ${zDayTxt(zAddBD(b, 1)).replace(' (hoy)', '').slice(0, 6)}` : '📝 anota el KPI'; cls = 'w'; }
+        else if (!my.length) { st = 'sin tu venta'; cls = 'w'; }
+        else { const df = k - mine; if (Math.abs(df) <= 1000) { st = '✅ Cuadra'; cls = 'ok'; } else if (df < 0) { st = `⚠️ faltan ${z$(-df)}`; cls = 'bad'; } else { st = `ℹ️ ${z$(df)} de más`; cls = 'mid'; } }
+        const lbl = S.filter(d => zDt(d).getDay() !== 0).map(d => zDayTxt(d).replace(' (hoy)', '').slice(0, 6)).join(' + ');
+        return `<tr class="${cls}"><td><b>${lbl}</b><small>KPI llega ${zDayTxt(zAddBD(b, 1)).replace(' (hoy)', '').slice(0, 6)}</small></td><td>${my.length ? z$(mine) : '—'}</td><td>${k != null ? z$(k) : '—'}</td><td class="st">${st}</td></tr>`;
+      }).join('');
+      // acumulado: último KPI con acumulado vs lo que anotaste del mes hasta ese día
+      const KA = Object.keys(zKB).filter(b => zKB[b].a != null).sort().pop(); let acc = '';
+      if (KA) {
+        const mk = zBillMes(zAdd(KA, -1)), st = zMesStart(mk), last = zAdd(KA, -1); let s = 0; const miss = [];
+        for (let d = st; d <= last; d = zAdd(d, 1)) { if (zVta[d] != null) s += +zVta[d] || 0; else if (zWd(d) && !zFERIADOS.includes(d)) miss.push(d); }
+        const df = zKB[KA].a - s;
+        acc = `<div class="z-k-i"><div class="z-k-h">Acumulado del mes · KPI que llegó el ${zDayTxt(zAddBD(KA, 1))}</div><div class="z-k-g"><span>KPI acumulado</span><b>${z$(zKB[KA].a)}</b><span>Tú anotaste</span><b>${z$(s)}</b></div>
+          ${miss.length ? `<div class="z-k-s">Para cuadrar el acumulado te faltan ${miss.length} día(s) por anotar (${miss.slice(0, 6).map(d => d.slice(8) + '-' + d.slice(5, 7)).join(', ')}${miss.length > 6 ? '…' : ''}). Igual, día a día la app te dice si cuadra desde que empiezas a anotar.</div>`
+          : `<div class="z-k-r ${Math.abs(df) <= 1000 ? 'ok' : df < 0 ? 'bad' : 'mid'}">${Math.abs(df) <= 1000 ? '✅ El acumulado cuadra' : df < 0 ? '⚠️ La empresa tiene ' + z$(-df) + ' menos que tú' : 'ℹ️ La empresa tiene ' + z$(df) + ' más que tú'}</div>`}</div>`;
+      }
+      vb.innerHTML = `<div class="reg-t" style="font-size:1rem">💰 Mi venta vs KPI de la empresa</div>
+        <div class="z-k-row" style="align-items:center"><span class="z-k-l" style="flex:0 0 auto">📅 Día</span><select id="z-sd">${sOpts.map(d => `<option value="${d}" ${d === sd ? 'selected' : ''}>${zDayTxt(d)}${zVta[d] != null || zKB[zAddBD(d, -1)] ? ' ✓' : ''}</option>`).join('')}</select></div>
+        <div class="z-k-step">💵 Lo que vendí ${H}</div>
+        <input id="z-vta-in" type="text" inputmode="numeric" placeholder="$ 0" value="${fm(zVta[sd])}">
+        <div class="z-k-n">Se compara cuando anotes el KPI del <b>${zDayTxt(zAddBD(zBillDay(sd), 1)).replace(' (hoy)', '')}</b>.</div>
+        <div class="z-k-step">📊 KPI que me llegó ${H} <span style="font-weight:600;color:#475569">(tal cual, en miles)</span></div>
+        <div class="z-k-row"><label class="z-k-l">Día M$<input id="z-kpi-d" type="text" inputmode="decimal" placeholder="5.139" value="${inK(K.d)}"></label><label class="z-k-l">Acum M$<input id="z-kpi-a" type="text" inputmode="decimal" placeholder="12.927" value="${inK(K.a)}"></label></div>
+        <div class="z-k-n">Este KPI es de tu venta del <b>${zSalesOf(kd).filter(d => zDt(d).getDay() !== 0).map(d => zDayTxt(d).replace(' (hoy)', '')).join(' + ')}</b>.</div>
+        ${chk}
+        <div class="z-k-step">📋 Historial</div>
+        ${rows ? `<table class="z-k-t"><tr><th>Vendí el</th><th>Yo</th><th>KPI</th><th></th></tr>${rows}</table>` : '<div class="z-k-n">Anota tu venta de hoy para empezar.</div>'}
+        <div class="z-k-n">El KPI viene redondeado a miles: diferencias de hasta $1.000 cuentan como que cuadra.</div>
+        ${acc}`;
+      const num = s => { const v = String(s).replace(/[^\d]/g, ''); return v === '' ? null : +v; }, $ = id => document.getElementById(id);
+      $('z-sd').onchange = e => { vb.dataset.sd = e.target.value; zVtaBox(box); };
+      $('z-vta-in').onchange = e => { const v = num(e.target.value); if (v == null) delete zVta[sd]; else zVta[sd] = v; zKBSave(); if (sd === (zRepDay || zToday)) regOpen(); else zVtaBox(box); };
+      const setK = (f, v) => { const o = zKB[kd] || {}; if (v == null) delete o[f]; else o[f] = zMil(v); if (o.d == null && o.a == null) delete zKB[kd]; else zKB[kd] = o; zKBSave(); zVtaBox(box); };
+      $('z-kpi-d').onchange = e => setK('d', num(e.target.value)); $('z-kpi-a').onchange = e => setK('a', num(e.target.value));
+    }
+    (function () { const s = document.createElement('style'); s.textContent = `.z-k-l{flex:1;display:block;font-size:.75rem!important;font-weight:800;color:#166534;margin-top:0!important;min-width:0}.z-k-l input{margin-top:3px!important}
+      .z-k-t{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:6px;font-size:.78rem;background:#fff;border-radius:12px;overflow:hidden}.z-k-t th{background:#14532d;color:#fff;padding:6px 5px;text-align:left;font-size:.75rem}.z-k-t td{padding:6px 5px;border-bottom:1px solid #e2e8f0;vertical-align:top}.z-k-t td small{display:block;color:#64748b;font-size:.68rem}
+      .z-k-t td.st{font-weight:800;font-size:.72rem}.z-k-t th:nth-child(1){width:27%}.z-k-t th:nth-child(2),.z-k-t th:nth-child(3){width:25%}.z-k-t td:nth-child(2),.z-k-t td:nth-child(3){font-size:.74rem;word-break:break-all}.z-k-t tr.ok td.st{color:#15803d}.z-k-t tr.bad td.st{color:#b91c1c}.z-k-t tr.bad{background:#fef2f2}.z-k-t tr.mid td.st{color:#0369a1}.z-k-t tr.w td.st{color:#92400e;white-space:normal}`; document.head.appendChild(s); })();
   </script>
 </body>
 </html>
