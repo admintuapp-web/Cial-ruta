@@ -6936,7 +6936,7 @@
           <div class="reg-row" style="margin-top:8px"><button class="reg-b" id="rg-cp">Copiar texto</button><button class="reg-b" id="rg-bk">💾 Respaldo</button><button class="reg-b" id="rg-rs">♻️ Restaurar</button></div>
           <div class="reg-row" style="margin-top:8px"><button class="reg-b" id="rg-pr">⚙️ Productos</button><button class="reg-b" id="rg-x">Cerrar</button><button class="reg-b no" id="rg-del">Borrar hoy</button></div></div>`;
         document.body.appendChild(m);
-        const nm = () => 'Reporte_' + (({ G: 'Diario', C: 'Concurso', F: 'Focos', U: 'Promo_U3M', R: 'Seguimiento_R1_R2', I: 'Infaltables', H: 'HORECA', P: 'Pizzeria' })[regKind] || 'Lista') + '_' + REG_HOY + '.jpg', cp = t => navigator.clipboard ? navigator.clipboard.writeText(t).then(() => mostrarToastSalir('¡Copiado!')) : prompt('Copiar:', t), $ = id => document.getElementById(id);
+        const nm = () => 'Reporte_' + (({ G: 'Diario', C: 'Concurso', F: 'Focos', U: 'Promo_U3M', L: 'Lanzamiento', R: 'Seguimiento_R1_R2', I: 'Infaltables', H: 'HORECA', P: 'Pizzeria' })[regKind] || 'Lista') + '_' + REG_HOY + '.jpg', cp = t => navigator.clipboard ? navigator.clipboard.writeText(t).then(() => mostrarToastSalir('¡Copiado!')) : prompt('Copiar:', t), $ = id => document.getElementById(id);
         m.onclick = e => { if (e.target === m) m.classList.remove('on'); };
         $('rk-tabs').onclick = e => { const b = e.target.closest('[data-k]'); if (b) regOpen(b.dataset.k); }; $('rg-x').onclick = () => m.classList.remove('on'); $('rg-pr').onclick = prodOpen;
         $('rg-dl').onclick = () => regBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nm(); a.click(); });
@@ -7513,6 +7513,7 @@
         <div class="reg-row"><button class="reg-b ${r.st === 'SI' ? 'si' : ''}" data-a="st" data-v="SI">✅ Compró</button><button class="reg-b ${r.st === 'NO' ? 'no' : ''}" data-a="st" data-v="NO">❌ No compró</button></div>
         <div class="z-hint">Toca: ✅ compró → 👁 ofrecido → vacío · ☑ = ya compró este mes (tus marcas + archivo de la empresa) · lo que marques en una lista se marca también en las otras</div>
         ${sec('📦 SEGUIMIENTO DIARIO', pch(PR.B))}
+        ${sec('🚀 LANZAMIENTO · ' + ZL.t, pch(PR.L || []))}
         <div id="zcc-slot"></div>
         ${isR12(c) ? sec('⭐ SEGUIMIENTO R1 Y R2', pch(PR.A)) : ''}
         <button class="reg-b" data-a="send" style="margin-top:14px;width:100%;background:#25d366;border-color:#25d366;color:#fff">📲 Enviar catálogo / ofertas al cliente</button>
@@ -7642,7 +7643,7 @@
     }
     function covImg(k) {
       if (k === 'U') return zU3Img();
-      const D = covData(k), W = 1080, N = D.C.length, w = weekInfo(), oy = w.last ? 75 : 0, empty = !N || !D.A.length, top = (empty || k === 'F' || k === 'I' || k === 'R' || k[0] === 'X') ? [] : D.miss.filter(x => x.f > 0).slice(0, 8);
+      const D = covData(k), W = 1080, N = D.C.length, w = weekInfo(), oy = w.last ? 75 : 0, empty = !N || !D.A.length, top = (empty || k === 'F' || k === 'I' || k === 'R' || k === 'L' || k[0] === 'X') ? [] : D.miss.filter(x => x.f > 0).slice(0, 8);
       const ty = 418 + oy + 54 * D.A.length + (empty ? 80 : 0), end = top.length ? ty + 70 + 44 * top.length : ty + 30, H = end + 90, [cv, g] = mkCv(W, H);
       hdr(g, W, D.t, DATA.vendedor, '#17212b', '#2b3d4f');
       const fe = new Date(REG_HOY + 'T12:00:00').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); txx(g, fe.charAt(0).toUpperCase() + fe.slice(1) + '  ·  Facturación ' + zMesTxt(REG_MES), 40, 160, '24px Arial', '#d5dce2');
@@ -8942,6 +8943,32 @@
     const ZCCO = {"fecha": "2026-12-08 v2", "cl": ["1063547", "1066907", "1069264", "1086843", "1131771", "1132722", "1138991", "1152033", "1158091", "1176376", "1178028", "1183435", "1193751", "1194583", "1201515", "1201708", "1205046", "1205966", "1206977", "1208780", "1214203", "1215134", "1218147", "1221845", "1222749", "1225538", "1238784", "1240245", "1247678", "400581"], "s": {"1063547": [], "1066907": [], "1069264": ["3991"], "1086843": ["3054", "1020"], "1131771": [], "1132722": ["915", "1020"], "1138991": ["3054"], "1152033": ["689", "710", "1020"], "1158091": ["3054"], "1176376": [], "1178028": ["689", "3991", "3960"], "1183435": [], "1193751": [], "1194583": ["3054"], "1201515": ["915", "1020"], "1201708": ["2271", "689", "3991", "710", "3960", "915", "1020"], "1205046": ["689", "3991", "710", "1020"], "1205966": [], "1206977": [], "1208780": [], "1214203": ["710", "1020"], "1215134": [], "1218147": ["915", "1020"], "1221845": [], "1222749": ["3991"], "1225538": ["3960"], "1238784": [], "1240245": ["689"], "1247678": ["3054"], "400581": []}};
     try { if (ZCCO.cl && ZCCO.cl.length && localStorage.getItem('rm_cc_off') !== ZCCO.fecha) { zCCs.cl = ZCCO.cl.map(String); zCCsave(); localStorage.setItem('rm_cc_off', ZCCO.fecha); } } catch (e) {}
     (function () { const o = zCCsold; zCCsold = function (M, cod) { const s = o(M, cod); if (!zRepView) { const e = (ZCCO.s || {})[String(cod)]; if (e) zCC.sku.forEach(k => { if (e.includes(String(k[0]))) s[zNorm(k[1])] = 1; }); } return s; }; })();
+  </script>
+  <script>
+    // ===================== v27: Producto lanzamiento — Vienesa tradicional 12x500 gr SJ (1000) =====================
+    const ZL = { n: 'Vienesa tradicional 500 gr SJ', sku: '1000', t: 'Vienesa tradicional 12x500 gr SJ (1000)' };
+    PR.L = [ZL.n];
+    (function () { const o = zMtdHas; zMtdHas = function (cod, n) { if (n === ZL.n) { const e = ZMTD.c[String(cod)]; return !!(e && e[1].includes(ZL.sku)); } return o(cod, n); }; })();
+    const zLbought = cod => !!monthSold(cod)[ZL.n];
+    (function () { const o = covDef; covDef = function (k) { return k === 'L' ? { t: 'LANZAMIENTO · VIENESA TRADICIONAL 500 GR SJ', C: DATA.clientes, A: PR.L, l: 'Clientes en cartera' } : o(k); }; })();
+    RK.splice(1, 0, ['L', '🚀 Lanzamiento']);
+    function zLRows() { return DATA.clientes.filter(c => zLbought(c.cod)).map(c => ({ c, h: zKget(REG[c.cod] || {}, ZL.n) === 1 })).sort((a, b) => (b.h - a.h) || String(a.c.nom).localeCompare(String(b.c.nom))); }
+    function zLAdd(cv) {
+      const R = zLRows(), [t0, gm] = mkCv(10, 10), extra = 90 + (R.length ? R.length * 44 : 50), [c2, g] = mkCv(cv.width, cv.height + extra); g.drawImage(cv, 0, 0);
+      let y = cv.height + 10; txx(g, '🚀 YA LA COMPRARON ESTE MES (' + R.length + ')', 40, y + 36, 'bold 24px Arial', '#17212b'); y += 60;
+      if (!R.length) txx(g, 'Todavía ningún cliente. ¡A ofrecerla!', 60, y + 30, '23px Arial', '#7b8794');
+      R.forEach((x, i) => { rrr(g, 40, y, 1000, 44, 0, i % 2 ? '#f5f8f7' : '#fff'); g.font = '22px Arial'; txx(g, '✅ ' + fitT(g, x.c.nom + (x.c.com ? ' · ' + x.c.com : ''), 820), 60, y + 30, '22px Arial', '#17212b'); if (x.h) txx(g, 'HOY', 1020, y + 30, 'bold 20px Arial', '#16a34a', 'right'); y += 44; });
+      return c2;
+    }
+    (function () { const o = covImg; covImg = function (k) { const cv = o(k); return k === 'L' ? zWithDay(() => zLAdd(cv)) : cv; }; })();
+    (function () { const o = covText; covText = function (k) { let t = o(k); if (k !== 'L') return t; return zWithDay(() => { const R = zLRows(); t += `\n🚀 YA LA COMPRARON (${R.length})\n` + (R.length ? R.map(x => `✅ ${x.c.nom}${x.c.com ? ' · ' + x.c.com : ''}${x.h ? ' (hoy)' : ''}`).join('\n') : 'Todavía ningún cliente.'); return t; }); }; })();
+    (function () {
+      const o = renderClientListPage; renderClientListPage = function () {
+        o(); const pg = (state.displayClients || []).slice((state.currentPage - 1) * 10, state.currentPage * 10);
+        document.querySelectorAll('#screen-list .client-card').forEach((card, i) => { const c = pg[i]; if (!c || !zLbought(c.cod)) return; const t = document.createElement('span'); t.className = 'grp-tag zl-tag'; t.textContent = '🚀 Lanzamiento ✓'; card.appendChild(t); });
+      };
+    })();
+    (function () { const s = document.createElement('style'); s.textContent = `.zl-tag{background:#2563eb!important}`; document.head.appendChild(s); })();
   </script>
 </body>
 </html>
