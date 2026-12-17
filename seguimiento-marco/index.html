@@ -6936,7 +6936,7 @@
           <div class="reg-row" style="margin-top:8px"><button class="reg-b" id="rg-cp">Copiar texto</button><button class="reg-b" id="rg-bk">💾 Respaldo</button><button class="reg-b" id="rg-rs">♻️ Restaurar</button></div>
           <div class="reg-row" style="margin-top:8px"><button class="reg-b" id="rg-pr">⚙️ Productos</button><button class="reg-b" id="rg-x">Cerrar</button><button class="reg-b no" id="rg-del">Borrar hoy</button></div></div>`;
         document.body.appendChild(m);
-        const nm = () => 'Reporte_' + (({ G: 'Diario', C: 'Concurso', F: 'Focos', U: 'Promo_U3M', L: 'Lanzamiento', R: 'Seguimiento_R1_R2', I: 'Infaltables', H: 'HORECA', P: 'Pizzeria' })[regKind] || 'Lista') + '_' + REG_HOY + '.jpg', cp = t => navigator.clipboard ? navigator.clipboard.writeText(t).then(() => mostrarToastSalir('¡Copiado!')) : prompt('Copiar:', t), $ = id => document.getElementById(id);
+        const nm = () => 'Reporte_' + (({ G: 'Diario', C: 'Concurso', F: 'Focos', U: 'Promo_U3M', L: 'Lanzamiento', M: 'MiCIAL', R: 'Seguimiento_R1_R2', I: 'Infaltables', H: 'HORECA', P: 'Pizzeria' })[regKind] || 'Lista') + '_' + REG_HOY + '.jpg', cp = t => navigator.clipboard ? navigator.clipboard.writeText(t).then(() => mostrarToastSalir('¡Copiado!')) : prompt('Copiar:', t), $ = id => document.getElementById(id);
         m.onclick = e => { if (e.target === m) m.classList.remove('on'); };
         $('rk-tabs').onclick = e => { const b = e.target.closest('[data-k]'); if (b) regOpen(b.dataset.k); }; $('rg-x').onclick = () => m.classList.remove('on'); $('rg-pr').onclick = prodOpen;
         $('rg-dl').onclick = () => regBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nm(); a.click(); });
@@ -8969,6 +8969,118 @@
       };
     })();
     (function () { const s = document.createElement('style'); s.textContent = `.zl-tag{background:#2563eb!important}`; document.head.appendChild(s); })();
+  </script>
+  <script>
+    // ===================== v28: MiCIAL — registro de clientes en micial.cl (copiar datos, WhatsApp al cliente y al jefe, registrados) =====================
+    const ZMC_URL = 'https://www.micial.cl/auth/self-registration', ZMC_JEFE = '56965877023';
+    let zMC = {}; try { zMC = JSON.parse(localStorage.getItem('rm_mc_v1') || '') || {}; } catch (e) { zMC = {}; }
+    const zMCsave = () => { try { localStorage.setItem('rm_mc_v1', JSON.stringify(zMC)); } catch (e) {} };
+    const zMCof = cod => zMC[String(cod)] || {};
+    const zMCreg = cod => !!zMCof(cod).reg;
+    function zMCset(cod, k, v) { const o = Object.assign({}, zMCof(cod)); if (v == null || v === '') delete o[k]; else o[k] = v; if (Object.keys(o).length) zMC[String(cod)] = o; else delete zMC[String(cod)]; zMCsave(); }
+    function zCopy(t, btn) {
+      const done = () => { if (btn) { const o = btn.textContent; btn.textContent = '✓ Copiado'; btn.classList.add('ok'); setTimeout(() => { btn.textContent = o; btn.classList.remove('ok'); }, 1300); } };
+      const fb = () => { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) {} a.remove(); done(); };
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(String(t)).then(done, fb); else fb(); } catch (e) { fb(); }
+    }
+    const zMCrut = s => { const d = String(s || '').toUpperCase().replace(/[^\dK]/g, ''); if (d.length < 2) return String(s || '').trim(); return d.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '-' + d.slice(-1); };
+    const zMCname = c => c.nomLegal || c.nom;
+    function zMCcliMsg(c) {
+      const m = zMCof(c.cod);
+      return `¡Hola! 👋 Le dejo los pasos para registrarse en *MiCIAL*, el portal de clientes de CIAL Alimentos:\n\n1️⃣ Entre a: ${ZMC_URL}\n2️⃣ Código de cliente SAP: *${c.cod}*\n3️⃣ RUT: *${m.rut || 'el RUT de su empresa o el suyo'}*\n4️⃣ Correo: *${m.mail || 'el correo que tiene registrado en CIAL'}*\n\nLuego le llega un código a su correo para verificar, y crea su contraseña. ¡Listo!\n\nCualquier duda me avisa. ${DATA.vendedor || ''}`;
+    }
+    function zMCjefeMsg(c, mail, why) {
+      const m = zMCof(c.cod);
+      return `Hola jefe, necesito que actualice el correo de un cliente para registrarlo en MiCIAL.\n• Código SAP: ${c.cod}\n• Razón social: ${zMCname(c)}\n• Correo nuevo: ${mail}\nPor favor`;
+    }
+    function zMCwa(num, txt) { const u = 'https://wa.me/' + (num || '') + '?text=' + encodeURIComponent(txt); window.open(u, '_blank'); }
+    function zMCbox(c) {
+      const m = zMCof(c.cod), reg = m.reg, n = (typeof zNoteOf === 'function' && zNoteOf(c)) || {}, tel = (n.tel || '').trim();
+      const box = document.createElement('div'); box.className = 'zmc-box' + (reg ? ' done' : '');
+      box.innerHTML = `<div class="zmc-h"><span>📲 MiCIAL</span><span class="zmc-st">${reg ? '✅ Registrado ' + reg.slice(8) + '-' + reg.slice(5, 7) : '⏳ Pendiente'}</span></div>
+        <div class="zmc-r"><label>Código SAP</label><div class="zmc-v"><b>${c.cod}</b></div><button class="zmc-c" data-cp="cod">Copiar</button></div>
+        <div class="zmc-r"><label>RUT</label><input id="zmc-rut" type="text" inputmode="text" placeholder="12.345.678-9" value="${zEsc(m.rut || '')}"><button class="zmc-c" data-cp="rut">Copiar</button></div>
+        <div class="zmc-r"><label>Correo</label><input id="zmc-mail" type="email" inputmode="email" placeholder="correo registrado en CIAL" value="${zEsc(m.mail || '')}"><button class="zmc-c" data-cp="mail">Copiar</button></div>
+        <div class="zmc-n">El correo tiene que ser el que CIAL tiene registrado. Si el cliente usa otro, pídele al jefe que lo cambie.</div>
+        <div class="zmc-bs"><button class="zmc-b web" data-a="web">🌐 Abrir MiCIAL</button><button class="zmc-b wa" data-a="cli">💬 Enviar al cliente</button></div>
+        <button class="zmc-b jefe" data-a="jefe">📧 Pedir al jefe cambio de correo</button>
+        <label class="zmc-ok"><input type="checkbox" id="zmc-reg" ${reg ? 'checked' : ''}> <span>Cliente registrado en MiCIAL</span></label>`;
+      const $q = s => box.querySelector(s);
+      $q('#zmc-rut').onchange = e => { const v = zMCrut(e.target.value); e.target.value = v; zMCset(c.cod, 'rut', v); };
+      $q('#zmc-mail').onchange = e => { const v = e.target.value.trim().toLowerCase(); e.target.value = v; zMCset(c.cod, 'mail', v); };
+      box.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => { const k = b.dataset.cp, v = k === 'cod' ? String(c.cod) : (zMCof(c.cod)[k] || ''); if (!v) { alert(k === 'rut' ? 'Primero escribe el RUT del cliente.' : 'Primero escribe el correo del cliente.'); return; } zCopy(v, b); });
+      $q('[data-a="web"]').onclick = () => { zCopy(String(c.cod)); window.open(ZMC_URL, '_blank'); };
+      $q('[data-a="cli"]').onclick = () => zMCwa(tel ? zWaNum(tel) : '', zMCcliMsg(c));
+      $q('[data-a="jefe"]').onclick = () => {
+        const cur = zMCof(c.cod).mail || ''; const mail = prompt('Correo nuevo del cliente ' + c.nom + ' (puedes dejarlo vacío y escribirlo en WhatsApp):', cur); if (mail == null) return; const mm = mail.trim().toLowerCase();
+        if (mm && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mm)) { alert('Ese correo no parece válido. Revísalo e inténtalo de nuevo.'); return; }
+        if (mm) { zMCset(c.cod, 'mail', mm); const inp = $q('#zmc-mail'); if (inp) inp.value = mm; }
+        zMCwa(ZMC_JEFE, zMCjefeMsg(c, mm));
+      };
+      $q('#zmc-reg').onchange = e => { zMCset(c.cod, 'reg', e.target.checked ? REG_HOY : null); renderReg(); zMCcard(); };
+      return box;
+    }
+    (function () { const o = renderReg; renderReg = function () { o(); const c = state.selectedClient; if (!c) return; const card = document.querySelector('#detail-registro-container .reg-card'); if (!card) return; const old = card.querySelector('.zmc-box'); if (old) old.remove(); const b = zMCbox(c), snd = card.querySelector('[data-a="send"]'); if (snd) snd.insertAdjacentElement('beforebegin', b); else card.appendChild(b); }; })();
+
+    // ---- Inicio: tarjeta de avance ----
+    function zMCstats(L) { const C = L || DATA.clientes, r = C.filter(c => zMCreg(c.cod)).length; return { n: C.length, r, p: C.length ? Math.round(r * 100 / C.length) : 0 }; }
+    function zMCcard() {
+      const scr = document.getElementById('screen-filter'); if (!scr) return;
+      let el = document.getElementById('z-mc'); if (!el) { el = document.createElement('div'); el.id = 'z-mc'; el.addEventListener('click', () => regOpen('M')); const a = document.getElementById('z-cc') || document.getElementById('z-wx'); if (a) a.insertAdjacentElement('afterend', el); else scr.appendChild(el); }
+      const S = zMCstats();
+      el.innerHTML = `<div class="zmc-card"><div class="zmc-h"><span>📲 Registro MiCIAL</span><span class="zmc-st">${S.r}/${S.n}</span></div><div class="zmc-bar"><i style="width:${S.p}%"></i></div><div class="zmc-n" style="margin-top:6px">${S.p}% de tu cartera registrada · te faltan ${S.n - S.r}. Toca para ver el reporte.</div></div>`;
+    }
+    document.addEventListener('DOMContentLoaded', () => { setTimeout(zMCcard, 1400); });
+    (function () { const o = zHomeOrder; zHomeOrder = function () { o(); try { zMCcard(); const el = document.getElementById('z-mc'), a = document.getElementById('z-cc'); if (el && a) a.insertAdjacentElement('afterend', el); } catch (e) {} }; })();
+
+    // ---- Ruta: filtro Falta MiCIAL y etiqueta ----
+    (function () {
+      const fb = document.getElementById('btn-status-foco');
+      if (fb && !document.getElementById('btn-status-micial')) { const b = document.createElement('button'); b.className = 'status-tab-btn tab-micial'; b.id = 'btn-status-micial'; b.onclick = () => setStatusFilter('MICIAL_FALTA'); b.innerHTML = '<span>📲 Falta MiCIAL</span> <span id="badge-count-micial">(0)</span>'; fb.insertAdjacentElement('afterend', b); }
+      const oa = applyRouteFilters; applyRouteFilters = function () { oa(); if (state.selectedStatus === 'MICIAL_FALTA') { state.displayClients = (state.displayClients || []).filter(c => !zMCreg(c.cod)); state.currentPage = 1; renderClientListPage(); } };
+      const ou = updateStatusTabButtons; updateStatusTabButtons = function () { ou(); const b = document.getElementById('btn-status-micial'); if (b) b.classList.toggle('active', state.selectedStatus === 'MICIAL_FALTA'); };
+      const or = renderClientListPage; renderClientListPage = function () {
+        or(); const R = state.activeRouteClients || [], bc = document.getElementById('badge-count-micial'); if (bc) bc.textContent = '(' + R.filter(c => !zMCreg(c.cod)).length + ')';
+        const pg = (state.displayClients || []).slice((state.currentPage - 1) * 10, state.currentPage * 10);
+        document.querySelectorAll('#screen-list .client-card').forEach((card, i) => { const c = pg[i]; if (!c || !zMCreg(c.cod)) return; const t = document.createElement('span'); t.className = 'grp-tag zmc-tag'; t.textContent = '📲 MiCIAL ✓'; card.appendChild(t); });
+      };
+    })();
+
+    // ---- Reporte MiCIAL ----
+    RK.push(['M', '📲 MiCIAL']);
+    const ZMC_D = [['LU', 'Lunes'], ['MA', 'Martes'], ['MI', 'Miércoles'], ['JU', 'Jueves'], ['VI', 'Viernes'], ['SA', 'Sábado']];
+    const zMCday = (c, d) => String(c.ruta || '').toUpperCase().split(/[^A-Z]+/).includes(d);
+    function zMCdata() { const S = zMCstats(), days = ZMC_D.map(([k, l]) => { const C = DATA.clientes.filter(c => zMCday(c, k)); return { k, l, n: C.length, r: C.filter(c => zMCreg(c.cod)).length }; }).filter(d => d.n); const hoy = DATA.clientes.filter(c => zMCof(c.cod).reg === REG_HOY); return { S, days, hoy }; }
+    function zMCimg() {
+      const D = zMCdata(), W = 1080, H = 470 + 54 * D.days.length + 90 + (D.hoy.length ? 70 + 44 * D.hoy.length : 0) + 80, [cv, g] = mkCv(W, H);
+      hdr(g, W, 'REGISTRO MiCIAL', DATA.vendedor, '#0f5132', '#198754');
+      const fe = new Date(REG_HOY + 'T12:00:00').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); txx(g, fe.charAt(0).toUpperCase() + fe.slice(1), 40, 160, '24px Arial', '#fff');
+      const kp = (x, l, v, c) => { rrr(g, x, 200, 320, 110, 16, '#fff'); rrr(g, x, 200, 8, 110, 4, c); txx(g, String(v), x + 30, 262, 'bold 46px Arial', c); txx(g, l, x + 30, 292, '21px Arial', '#7b8794'); };
+      kp(40, 'Registrados', D.S.r + '/' + D.S.n, '#198754'); kp(380, 'Pendientes', D.S.n - D.S.r, '#dc2626'); kp(720, 'Avance', D.S.p + '%', D.S.p >= 80 ? '#198754' : D.S.p >= 40 ? '#f5b301' : '#ef4444');
+      txx(g, 'AVANCE POR DÍA DE RUTA', 40, 355, 'bold 24px Arial', '#17212b'); rrr(g, 40, 372, 1000, 46, 12, '#17212b');
+      txx(g, 'Día', 60, 403, 'bold 20px Arial', '#fff'); [['Registrados', 420], ['Pendientes', 600]].forEach(a => txx(g, a[0], a[1], 403, 'bold 19px Arial', '#fff', 'center')); txx(g, 'Avance', 880, 403, 'bold 19px Arial', '#fff', 'center');
+      D.days.forEach((d, i) => { const y = 418 + i * 54, pc = d.n ? Math.round(d.r * 100 / d.n) : 0, c = pc >= 80 ? '#2e9e68' : pc >= 40 ? '#f5b301' : '#ef4444'; rrr(g, 40, y, 1000, 54, 0, i % 2 ? '#f5f8f7' : '#fff'); txx(g, d.l, 60, y + 36, '23px Arial', '#17212b'); txx(g, d.r + '/' + d.n, 420, y + 36, 'bold 23px Arial', '#1f7a4f', 'center'); txx(g, String(d.n - d.r), 600, y + 36, '23px Arial', d.n - d.r ? '#b91c1c' : '#d5dce2', 'center'); rrr(g, 740, y + 20, 200, 14, 7, '#e3e9ec'); if (pc) rrr(g, 740, y + 20, Math.max(10, 2 * pc), 14, 7, c); txx(g, pc + '%', 1015, y + 36, 'bold 22px Arial', c, 'right'); });
+      let y = 418 + 54 * D.days.length + 40;
+      if (D.hoy.length) { txx(g, 'REGISTRADOS HOY (' + D.hoy.length + ')', 40, y + 30, 'bold 24px Arial', '#17212b'); y += 50; D.hoy.forEach((c, i) => { rrr(g, 40, y, 1000, 44, 0, i % 2 ? '#f5f8f7' : '#fff'); g.font = '22px Arial'; txx(g, '✅ ' + c.cod + ' · ' + fitT(g, c.nom, 760), 60, y + 30, '22px Arial', '#17212b'); y += 44; }); }
+      return cv;
+    }
+    function zMCtext() {
+      const D = zMCdata(); let t = `📲 REGISTRO MiCIAL\n${DATA.vendedor} · ${REG_HOY}\n\nRegistrados: ${D.S.r}/${D.S.n} (${D.S.p}%) · Pendientes: ${D.S.n - D.S.r}\n\n`;
+      D.days.forEach(d => { t += `• ${d.l}: ${d.r}/${d.n}\n`; });
+      if (D.hoy.length) t += `\n✅ Registrados hoy:\n` + D.hoy.map(c => `${c.cod} · ${c.nom}`).join('\n') + '\n';
+      return t;
+    }
+    (function () { const o = covImg; covImg = function (k) { return k === 'M' ? zMCimg() : o(k); }; })();
+    (function () { const o = covText; covText = function (k) { return k === 'M' ? zMCtext() : o(k); }; })();
+    (function () { const s = document.createElement('style'); s.textContent = `.zmc-box{margin-top:14px;background:#f0fdf4;border:1.5px solid #86efac;border-radius:14px;padding:12px}.zmc-box.done{background:#ecfdf5;border-color:#16a34a}
+      .zmc-h{display:flex;justify-content:space-between;align-items:center;font-weight:900;color:#14532d;font-size:1rem}.zmc-st{font-size:.8rem;font-weight:800;background:#fff;border-radius:999px;padding:3px 9px;color:#166534}
+      .zmc-r{display:grid;grid-template-columns:78px 1fr auto;gap:6px;align-items:center;margin-top:8px}.zmc-r label{font-size:.75rem;font-weight:800;color:#166534}.zmc-v{font-size:1.1rem}.zmc-r input{min-width:0;padding:8px;border-radius:9px;border:1.5px solid #bbf7d0;font-size:.95rem}
+      .zmc-c{padding:8px 10px;border-radius:9px;border:1.5px solid #16a34a;background:#fff;color:#166534;font-weight:800;font-size:.8rem}.zmc-c.ok{background:#16a34a;color:#fff}
+      .zmc-n{font-size:.75rem;color:#475569;margin-top:6px}.zmc-bs{display:flex;gap:8px;margin-top:10px}.zmc-b{flex:1;padding:11px 8px;border-radius:11px;border:none;font-weight:800;font-size:.88rem;color:#fff;width:100%}
+      .zmc-b.web{background:#008540}.zmc-b.wa{background:#25d366}.zmc-b.jefe{background:#fff;color:#92400e;border:1.5px solid #f59e0b;margin-top:8px}
+      .zmc-ok{display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:800;color:#14532d;font-size:.92rem}.zmc-ok input{width:22px;height:22px}
+      #z-mc{margin:0 0 14px;cursor:pointer}.zmc-card{background:#f0fdf4;border:2px solid #16a34a;border-radius:20px;padding:14px}.zmc-bar{height:10px;background:#dcfce7;border-radius:6px;margin-top:8px;overflow:hidden}.zmc-bar i{display:block;height:100%;background:#16a34a}
+      .zmc-tag{background:#008540!important}`; document.head.appendChild(s); })();
   </script>
 </body>
 </html>
