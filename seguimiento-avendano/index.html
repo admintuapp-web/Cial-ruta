@@ -6936,7 +6936,7 @@
           <div class="reg-row" style="margin-top:8px"><button class="reg-b" id="rg-cp">Copiar texto</button><button class="reg-b" id="rg-bk">💾 Respaldo</button><button class="reg-b" id="rg-rs">♻️ Restaurar</button></div>
           <div class="reg-row" style="margin-top:8px"><button class="reg-b" id="rg-pr">⚙️ Productos</button><button class="reg-b" id="rg-x">Cerrar</button><button class="reg-b no" id="rg-del">Borrar hoy</button></div></div>`;
         document.body.appendChild(m);
-        const nm = () => 'Reporte_' + (({ G: 'Diario', C: 'Concurso', F: 'Focos', U: 'Promo_U3M', L: 'Lanzamiento', R: 'Seguimiento_R1_R2', I: 'Infaltables', H: 'HORECA', P: 'Pizzeria' })[regKind] || 'Lista') + '_' + REG_HOY + '.jpg', cp = t => navigator.clipboard ? navigator.clipboard.writeText(t).then(() => mostrarToastSalir('¡Copiado!')) : prompt('Copiar:', t), $ = id => document.getElementById(id);
+        const nm = () => 'Reporte_' + (({ G: 'Diario', C: 'Concurso', F: 'Focos', U: 'Promo_U3M', L: 'Lanzamiento', M: 'MiCIAL', R: 'Seguimiento_R1_R2', I: 'Infaltables', H: 'HORECA', P: 'Pizzeria' })[regKind] || 'Lista') + '_' + REG_HOY + '.jpg', cp = t => navigator.clipboard ? navigator.clipboard.writeText(t).then(() => mostrarToastSalir('¡Copiado!')) : prompt('Copiar:', t), $ = id => document.getElementById(id);
         m.onclick = e => { if (e.target === m) m.classList.remove('on'); };
         $('rk-tabs').onclick = e => { const b = e.target.closest('[data-k]'); if (b) regOpen(b.dataset.k); }; $('rg-x').onclick = () => m.classList.remove('on'); $('rg-pr').onclick = prodOpen;
         $('rg-dl').onclick = () => regBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nm(); a.click(); });
@@ -7516,6 +7516,7 @@
         ${sec('🚀 LANZAMIENTO · ' + ZL.t, pch(PR.L || []))}
         <div id="zcc-slot"></div>
         ${isR12(c) ? sec('⭐ SEGUIMIENTO R1 Y R2', pch(PR.A)) : ''}
+        ${grpHtml(c, pch)}
         <button class="reg-b" data-a="send" style="margin-top:14px;width:100%;background:#25d366;border-color:#25d366;color:#fff">📲 Enviar catálogo / ofertas al cliente</button>
         <div class="reg-row" style="margin-top:8px"><button class="reg-b" data-a="prod">⚙️ Editar productos</button><button class="reg-b" data-a="del" style="color:#b91c1c">🗑 Eliminar cliente</button></div></div>`;
     }
@@ -7737,7 +7738,7 @@
       el.innerHTML = `<div class="z-h">📦 Metas de cobertura</div>
         <div class="z-card"><div class="z-sub" style="margin:0">Facturación <b>${zMesTxt(REG_MES)}</b> (vendes hoy, se factura mañana)<br>Clientes de cobertura (sin HORECA): <b>${M.N}</b><br>Días hábiles de venta: quedan <b>${M.S.left}</b> de <b>${M.S.total}</b> (lunes a viernes, sin feriados)</div></div>
         <div class="z-card">${rows}<div class="z-sub" style="margin-top:10px">La meta es el % de tus clientes de cobertura que debe comprar el producto en el mes (cada cliente cuenta una vez). <b>Hoy necesitas</b> = lo que faltaba al empezar el día ÷ días hábiles que quedan.</div><button class="reg-b" data-z="reset" style="width:100%;margin-top:10px">Restablecer porcentajes</button></div>
-        ${maq.length ? `<div class="z-h">❄️ Clientes con máquina (${maq.length})</div><div class="z-card">${maq.map(x => `<div class="z-mrow" data-z="cli" data-c="${x.c.cod}"><div class="z-row1"><span class="z-mn">${zEsc(x.c.nom)}</span><span class="z-pill" style="color:${x.q.st[1]};background:${x.q.st[2]}">${x.q.st[0]}</span></div><div class="z-sub">${x.c.cong ? '❄️ ' + x.c.cong + ' cong. ' : ''}${x.c.vit ? '🧊 ' + x.c.vit + ' vitr. ' : ''}· Ruta ${x.c.ruta} · cuota ${formatCLP(x.q.cuota)} · compra ${zBaseTxt} ${formatCLP(x.q.comp)} (${x.q.pct}%)</div></div>`).join('')}</div>` : ''}`;
+        ${0 && maq.length ? `<div class="z-h">❄️ Clientes con máquina (${maq.length})</div><div class="z-card">${maq.map(x => `<div class="z-mrow" data-z="cli" data-c="${x.c.cod}"><div class="z-row1"><span class="z-mn">${zEsc(x.c.nom)}</span><span class="z-pill" style="color:${x.q.st[1]};background:${x.q.st[2]}">${x.q.st[0]}</span></div><div class="z-sub">${x.c.cong ? '❄️ ' + x.c.cong + ' cong. ' : ''}${x.c.vit ? '🧊 ' + x.c.vit + ' vitr. ' : ''}· Ruta ${x.c.ruta} · cuota ${formatCLP(x.q.cuota)} · compra ${zBaseTxt} ${formatCLP(x.q.comp)} (${x.q.pct}%)</div></div>`).join('')}</div>` : ''}`;
     }
     const zFocOpen = new Set();
     function zRenderFocos() {
@@ -8194,7 +8195,7 @@
       return b;
     }
     function zNoteRender() {
-      const c = state.selectedClient; if (!c) return; const b = zNoteBox(), n = zNoteOf(c) || {}, tel = (n.tel || '').trim();
+      const c = state.selectedClient; if (!c) return; const b = zNoteBox(), n = zNoteOf(c) || {}, tel = (n.tel || (typeof zCItel === 'function' ? zCItel(c) : '') || '').trim();
       if (zNoteEdit) {
         const days = zNoteDays(c, n);
         b.innerHTML = `<div class="z-card z-note on"><div class="z-row1"><b>📝 NOTA IMPORTANTE</b></div>
@@ -8969,6 +8970,203 @@
       };
     })();
     (function () { const s = document.createElement('style'); s.textContent = `.zl-tag{background:#2563eb!important}`; document.head.appendChild(s); })();
+  </script>
+  <script>
+    // ===================== v28: MiCIAL — registro de clientes en micial.cl (copiar datos, WhatsApp al cliente y al jefe, registrados) =====================
+    const ZMC_URL = 'https://www.micial.cl/auth/self-registration', ZMC_JEFE = '56965877023';
+    let zMC = {}; try { zMC = JSON.parse(localStorage.getItem('rm_mc_v1') || '') || {}; } catch (e) { zMC = {}; }
+    const zMCsave = () => { try { localStorage.setItem('rm_mc_v1', JSON.stringify(zMC)); } catch (e) {} };
+    let zMCof = cod => zMC[String(cod)] || {};
+    const zMCreg = cod => !!zMCof(cod).reg;
+    function zMCset(cod, k, v) { const o = Object.assign({}, zMCof(cod)); if (v == null || v === '') delete o[k]; else o[k] = v; if (Object.keys(o).length) zMC[String(cod)] = o; else delete zMC[String(cod)]; zMCsave(); }
+    function zCopy(t, btn) {
+      const done = () => { if (btn) { const o = btn.textContent; btn.textContent = '✓ Copiado'; btn.classList.add('ok'); setTimeout(() => { btn.textContent = o; btn.classList.remove('ok'); }, 1300); } };
+      const fb = () => { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) {} a.remove(); done(); };
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(String(t)).then(done, fb); else fb(); } catch (e) { fb(); }
+    }
+    const zMCrut = s => { const d = String(s || '').toUpperCase().replace(/[^\dK]/g, ''); if (d.length < 2) return String(s || '').trim(); return d.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '-' + d.slice(-1); };
+    const zMCname = c => c.nomLegal || c.nom;
+    function zMCcliMsg(c) {
+      const m = zMCof(c.cod);
+      return `¡Hola! 👋 Le dejo los pasos para registrarse en *MiCIAL*, el portal de clientes de CIAL Alimentos:\n\n1️⃣ Entre a: ${ZMC_URL}\n2️⃣ Código de cliente SAP: *${c.cod}*\n3️⃣ RUT: *${m.rut || 'el RUT de su empresa o el suyo'}*\n4️⃣ Correo: *el correo que tiene registrado en CIAL*${m.mail ? ' ' + m.mail : ''}\n(Si cambió de correo, me lo envía y solicito el cambio)\n\nLuego le llega un código a su correo para verificar, y crea su contraseña. ¡Listo!\n\nCualquier duda me avisa. ${DATA.vendedor || ''}`;
+    }
+    function zMCjefeMsg(c, mail, why) {
+      const m = zMCof(c.cod);
+      return `Hola jefe, necesito que actualice el correo de un cliente para registrarlo en MiCIAL.\n• Código SAP: ${c.cod}\n• Razón social: ${zMCname(c)}\n• Correo nuevo: ${mail}\nPor favor`;
+    }
+    function zMCwa(num, txt) { const u = 'https://wa.me/' + (num || '') + '?text=' + encodeURIComponent(txt); window.open(u, '_blank'); }
+    function zMCbox(c) {
+      const m = zMCof(c.cod), reg = m.reg, n = (typeof zNoteOf === 'function' && zNoteOf(c)) || {}, tel = (n.tel || (typeof zCItel === 'function' ? zCItel(c) : '') || '').trim();
+      const box = document.createElement('div'); box.className = 'zmc-box' + (reg ? ' done' : '');
+      box.innerHTML = `<div class="zmc-h"><span>📲 MiCIAL</span><span class="zmc-st">${reg ? '✅ Registrado ' + reg.slice(8) + '-' + reg.slice(5, 7) : '⏳ Pendiente'}</span></div>
+        <div class="zmc-r"><label>Código SAP</label><div class="zmc-v"><b>${c.cod}</b></div><button class="zmc-c" data-cp="cod">Copiar</button></div>
+        <div class="zmc-r"><label>RUT</label><input id="zmc-rut" type="text" inputmode="text" placeholder="12.345.678-9" value="${zEsc(m.rut || '')}"><button class="zmc-c" data-cp="rut">Copiar</button></div>
+        <div class="zmc-r"><label>Correo</label><input id="zmc-mail" type="email" inputmode="email" placeholder="correo registrado en CIAL" value="${zEsc(m.mail || '')}"><button class="zmc-c" data-cp="mail">Copiar</button></div>
+        <div class="zmc-n">El correo tiene que ser el que CIAL tiene registrado. Si el cliente usa otro, pídele al jefe que lo cambie.</div>
+        <div class="zmc-bs"><button class="zmc-b web" data-zm="web">🌐 Abrir MiCIAL</button><button class="zmc-b wa" data-zm="cli">💬 Enviar al cliente</button></div>
+        <button class="zmc-b jefe" data-zm="jefe">📧 Pedir al jefe cambio de correo</button>
+        <label class="zmc-ok"><input type="checkbox" id="zmc-reg" ${reg ? 'checked' : ''}> <span>Cliente registrado en MiCIAL</span></label>`;
+      const $q = s => box.querySelector(s); box.addEventListener('click', e => e.stopPropagation());
+      $q('#zmc-rut').onchange = e => { const v = zMCrut(e.target.value); e.target.value = v; zMCset(c.cod, 'rut', v); };
+      $q('#zmc-mail').onchange = e => { const v = e.target.value.trim().toLowerCase(); e.target.value = v; zMCset(c.cod, 'mail', v); };
+      box.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => { const k = b.dataset.cp, v = k === 'cod' ? String(c.cod) : (zMCof(c.cod)[k] || ''); if (!v) { alert(k === 'rut' ? 'Primero escribe el RUT del cliente.' : 'Primero escribe el correo del cliente.'); return; } zCopy(v, b); });
+      $q('[data-zm="web"]').onclick = () => { zCopy(String(c.cod)); window.open(ZMC_URL, '_blank'); };
+      $q('[data-zm="cli"]').onclick = () => zMCwa(tel ? zWaNum(tel) : '', zMCcliMsg(c));
+      $q('[data-zm="jefe"]').onclick = () => {
+        let pn = $q('.zmc-jp'); if (pn) { pn.remove(); return; }
+        pn = document.createElement('div'); pn.className = 'zmc-jp';
+        pn.innerHTML = `<label>Correo nuevo del cliente</label><input type="email" inputmode="email" placeholder="correo@ejemplo.cl" value="${zEsc(zMCof(c.cod).mail || '')}"><div class="zmc-n" style="margin-top:4px">Escríbelo aquí y se agrega solo al mensaje para el jefe.</div><button class="zmc-b wa">💬 Enviar al jefe por WhatsApp</button>`;
+        $q('[data-zm="jefe"]').insertAdjacentElement('afterend', pn); const inp = pn.querySelector('input'); inp.focus();
+        pn.querySelector('button').onclick = () => {
+          const mm = inp.value.trim().toLowerCase();
+          if (mm && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mm)) { alert('Ese correo no parece válido. Revísalo.'); inp.focus(); return; }
+          if (mm) { zMCset(c.cod, 'mail', mm); const mi = $q('#zmc-mail'); if (mi) mi.value = mm; }
+          zMCwa(ZMC_JEFE, zMCjefeMsg(c, mm)); pn.remove();
+        };
+      };
+      $q('#zmc-reg').onchange = e => { zMCset(c.cod, 'reg', e.target.checked ? REG_HOY : null); renderReg(); zMCcard(); };
+      return box;
+    }
+    (function () { const o = renderReg; renderReg = function () { o(); const c = state.selectedClient; if (!c) return; const card = document.querySelector('#detail-registro-container .reg-card'); if (!card) return; const old = card.querySelector('.zmc-box'); if (old) old.remove(); const b = zMCbox(c), snd = card.querySelector('[data-a="send"]'); if (snd) snd.insertAdjacentElement('beforebegin', b); else card.appendChild(b); }; })();
+
+    // ---- Inicio: tarjeta de avance ----
+    function zMCstats(L) { const C = L || DATA.clientes, r = C.filter(c => zMCreg(c.cod)).length; return { n: C.length, r, p: C.length ? Math.round(r * 100 / C.length) : 0 }; }
+    function zMCcard() {
+      const scr = document.getElementById('screen-filter'); if (!scr) return;
+      let el = document.getElementById('z-mc'); if (!el) { el = document.createElement('div'); el.id = 'z-mc'; el.addEventListener('click', () => regOpen('M')); const a = document.getElementById('z-cc') || document.getElementById('z-wx'); if (a) a.insertAdjacentElement('afterend', el); else scr.appendChild(el); }
+      const S = zMCstats();
+      el.innerHTML = `<div class="zmc-card"><div class="zmc-h"><span>📲 Registro MiCIAL</span><span class="zmc-st">${S.r}/${S.n}</span></div><div class="zmc-bar"><i style="width:${S.p}%"></i></div><div class="zmc-n" style="margin-top:6px">${S.p}% de tu cartera registrada · te faltan ${S.n - S.r}. Toca para ver el reporte.</div></div>`;
+    }
+    document.addEventListener('DOMContentLoaded', () => { setTimeout(zMCcard, 1400); });
+    (function () { const o = zHomeOrder; zHomeOrder = function () { o(); try { zMCcard(); const el = document.getElementById('z-mc'), a = document.getElementById('z-cc'); if (el && a) a.insertAdjacentElement('afterend', el); } catch (e) {} }; })();
+
+    // ---- Ruta: filtro Falta MiCIAL y etiqueta ----
+    (function () {
+      const fb = document.getElementById('btn-status-foco');
+      if (fb && !document.getElementById('btn-status-micial')) { const b = document.createElement('button'); b.className = 'status-tab-btn tab-micial'; b.id = 'btn-status-micial'; b.onclick = () => setStatusFilter('MICIAL_FALTA'); b.innerHTML = '<span>📲 Falta MiCIAL</span> <span id="badge-count-micial">(0)</span>'; fb.insertAdjacentElement('afterend', b); }
+      const oa = applyRouteFilters; applyRouteFilters = function () { oa(); if (state.selectedStatus === 'MICIAL_FALTA') { state.displayClients = (state.displayClients || []).filter(c => !zMCreg(c.cod)); state.currentPage = 1; renderClientListPage(); } };
+      const ou = updateStatusTabButtons; updateStatusTabButtons = function () { ou(); const b = document.getElementById('btn-status-micial'); if (b) b.classList.toggle('active', state.selectedStatus === 'MICIAL_FALTA'); };
+      const or = renderClientListPage; renderClientListPage = function () {
+        or(); const R = state.activeRouteClients || [], bc = document.getElementById('badge-count-micial'); if (bc) bc.textContent = '(' + R.filter(c => !zMCreg(c.cod)).length + ')';
+        const pg = (state.displayClients || []).slice((state.currentPage - 1) * 10, state.currentPage * 10);
+        document.querySelectorAll('#screen-list .client-card').forEach((card, i) => { const c = pg[i]; if (!c || !zMCreg(c.cod)) return; const t = document.createElement('span'); t.className = 'grp-tag zmc-tag'; t.textContent = '📲 MiCIAL ✓'; card.appendChild(t); });
+      };
+    })();
+
+    // ---- Reporte MiCIAL ----
+    RK.push(['M', '📲 MiCIAL']);
+    const ZMC_D = [['LU', 'Lunes'], ['MA', 'Martes'], ['MI', 'Miércoles'], ['JU', 'Jueves'], ['VI', 'Viernes'], ['SA', 'Sábado']];
+    const zMCday = (c, d) => String(c.ruta || '').toUpperCase().split(/[^A-Z]+/).includes(d);
+    function zMCdata() { const S = zMCstats(), days = ZMC_D.map(([k, l]) => { const C = DATA.clientes.filter(c => zMCday(c, k)); return { k, l, n: C.length, r: C.filter(c => zMCreg(c.cod)).length }; }).filter(d => d.n); const hoy = DATA.clientes.filter(c => zMCof(c.cod).reg === REG_HOY); return { S, days, hoy }; }
+    function zMCimg() {
+      const D = zMCdata(), W = 1080, H = 470 + 54 * D.days.length + 90 + (D.hoy.length ? 70 + 44 * D.hoy.length : 0) + 80, [cv, g] = mkCv(W, H);
+      hdr(g, W, 'REGISTRO MiCIAL', DATA.vendedor, '#0f5132', '#198754');
+      const fe = new Date(REG_HOY + 'T12:00:00').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); txx(g, fe.charAt(0).toUpperCase() + fe.slice(1), 40, 160, '24px Arial', '#fff');
+      const kp = (x, l, v, c) => { rrr(g, x, 200, 320, 110, 16, '#fff'); rrr(g, x, 200, 8, 110, 4, c); txx(g, String(v), x + 30, 262, 'bold 46px Arial', c); txx(g, l, x + 30, 292, '21px Arial', '#7b8794'); };
+      kp(40, 'Registrados', D.S.r + '/' + D.S.n, '#198754'); kp(380, 'Pendientes', D.S.n - D.S.r, '#dc2626'); kp(720, 'Avance', D.S.p + '%', D.S.p >= 80 ? '#198754' : D.S.p >= 40 ? '#f5b301' : '#ef4444');
+      txx(g, 'AVANCE POR DÍA DE RUTA', 40, 355, 'bold 24px Arial', '#17212b'); rrr(g, 40, 372, 1000, 46, 12, '#17212b');
+      txx(g, 'Día', 60, 403, 'bold 20px Arial', '#fff'); [['Registrados', 420], ['Pendientes', 600]].forEach(a => txx(g, a[0], a[1], 403, 'bold 19px Arial', '#fff', 'center')); txx(g, 'Avance', 880, 403, 'bold 19px Arial', '#fff', 'center');
+      D.days.forEach((d, i) => { const y = 418 + i * 54, pc = d.n ? Math.round(d.r * 100 / d.n) : 0, c = pc >= 80 ? '#2e9e68' : pc >= 40 ? '#f5b301' : '#ef4444'; rrr(g, 40, y, 1000, 54, 0, i % 2 ? '#f5f8f7' : '#fff'); txx(g, d.l, 60, y + 36, '23px Arial', '#17212b'); txx(g, d.r + '/' + d.n, 420, y + 36, 'bold 23px Arial', '#1f7a4f', 'center'); txx(g, String(d.n - d.r), 600, y + 36, '23px Arial', d.n - d.r ? '#b91c1c' : '#d5dce2', 'center'); rrr(g, 740, y + 20, 200, 14, 7, '#e3e9ec'); if (pc) rrr(g, 740, y + 20, Math.max(10, 2 * pc), 14, 7, c); txx(g, pc + '%', 1015, y + 36, 'bold 22px Arial', c, 'right'); });
+      let y = 418 + 54 * D.days.length + 40;
+      if (D.hoy.length) { txx(g, 'REGISTRADOS HOY (' + D.hoy.length + ')', 40, y + 30, 'bold 24px Arial', '#17212b'); y += 50; D.hoy.forEach((c, i) => { rrr(g, 40, y, 1000, 44, 0, i % 2 ? '#f5f8f7' : '#fff'); g.font = '22px Arial'; txx(g, '✅ ' + c.cod + ' · ' + fitT(g, c.nom, 760), 60, y + 30, '22px Arial', '#17212b'); y += 44; }); }
+      return cv;
+    }
+    function zMCtext() {
+      const D = zMCdata(); let t = `📲 REGISTRO MiCIAL\n${DATA.vendedor} · ${REG_HOY}\n\nRegistrados: ${D.S.r}/${D.S.n} (${D.S.p}%) · Pendientes: ${D.S.n - D.S.r}\n\n`;
+      D.days.forEach(d => { t += `• ${d.l}: ${d.r}/${d.n}\n`; });
+      if (D.hoy.length) t += `\n✅ Registrados hoy:\n` + D.hoy.map(c => `${c.cod} · ${c.nom}`).join('\n') + '\n';
+      return t;
+    }
+    (function () { const o = covImg; covImg = function (k) { return k === 'M' ? zMCimg() : o(k); }; })();
+    (function () { const o = covText; covText = function (k) { return k === 'M' ? zMCtext() : o(k); }; })();
+    (function () { const s = document.createElement('style'); s.textContent = `.zmc-box{margin-top:14px;background:#f0fdf4;border:1.5px solid #86efac;border-radius:14px;padding:12px}.zmc-box.done{background:#ecfdf5;border-color:#16a34a}
+      .zmc-h{display:flex;justify-content:space-between;align-items:center;font-weight:900;color:#14532d;font-size:1rem}.zmc-st{font-size:.8rem;font-weight:800;background:#fff;border-radius:999px;padding:3px 9px;color:#166534}
+      .zmc-r{display:grid;grid-template-columns:78px 1fr auto;gap:6px;align-items:center;margin-top:8px}.zmc-r label{font-size:.75rem;font-weight:800;color:#166534}.zmc-v{font-size:1.1rem}.zmc-r input{min-width:0;padding:8px;border-radius:9px;border:1.5px solid #bbf7d0;font-size:.95rem}
+      .zmc-c{padding:8px 10px;border-radius:9px;border:1.5px solid #16a34a;background:#fff;color:#166534;font-weight:800;font-size:.8rem}.zmc-c.ok{background:#16a34a;color:#fff}
+      .zmc-n{font-size:.75rem;color:#475569;margin-top:6px}.zmc-bs{display:flex;gap:8px;margin-top:10px}.zmc-b{flex:1;padding:11px 8px;border-radius:11px;border:none;font-weight:800;font-size:.88rem;color:#fff;width:100%}
+      .zmc-b.web{background:#008540}.zmc-b.wa{background:#25d366}.zmc-b.jefe{background:#fff;color:#92400e;border:1.5px solid #f59e0b;margin-top:8px}
+      .zmc-ok{display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:800;color:#14532d;font-size:.92rem}.zmc-ok input{width:22px;height:22px}
+      #z-mc{margin:0 0 14px;cursor:pointer}.zmc-card{background:#f0fdf4;border:2px solid #16a34a;border-radius:20px;padding:14px}.zmc-bar{height:10px;background:#dcfce7;border-radius:6px;margin-top:8px;overflow:hidden}.zmc-bar i{display:block;height:100%;background:#16a34a}
+      .zmc-tag{background:#008540!important}`; document.head.appendChild(s); })();
+  </script>
+  <script>
+    // ===================== v29: datos de contacto del maestro (RUT, teléfono, correo) — solo completan lo que falta, nunca reemplazan lo ingresado =====================
+    const ZCI = {"22202": ["7.134.270-0", "671699", ""], "28004": ["7.769.545-1", "+56 9 8446 8762", ""], "44989": ["10.751.566-6", "+56 9 4786 6029", ""], "49428": ["5.456.571-2", "071 -21855", ""], "108170": ["3.545.762-3", "671483", ""], "425066": ["7.142.396-4", "318144", ""], "425163": ["5.590.140-6", "+56 9 5817 7374", ""], "675766": ["7.184.565-6", "672315", ""], "675896": ["9.054.494-2", "678079", ""], "675915": ["11.134.053-6", "071 -218802", ""], "676287": ["12.160.295-4", "+56 9 5713 5696", ""], "676742": ["9.754.018-7", "+56 9 9768 1345", ""], "676885": ["6.035.040-K", "+56 9 9080 9739", ""], "677035": ["11.070.745-2", "+56 9 7680 6486", ""], "677413": ["11.764.966-0", "+56 9 8425 2893", ""], "846391": ["8.463.910-9", "071 - 244521", ""], "922373": ["78.490.460-1", "071 - 246383", ""], "1000044": ["12.519.990-9", "+56 9 4993 5035", "kanitoyo@gmail.com"], "1002493": ["8.387.953-K", "071 - 244376", "lucianoolave69@hotmail.com"], "1003655": ["7.325.488-4", "+56 9 6306 3298", "juan.ulloagutierrez@gmail.com"], "1005589": ["11.320.585-7", "071 - 2188", "alenicotalca@gmail.com"], "1009310": ["8.254.493-3", "+56 9 8481 5202", "florareycorrea62@gmail.com"], "1009652": ["8.190.015-9", "+56 9 7564 9053", "jovinapulgartiznado@gmail.com"], "1021465": ["6.407.272-2", "+56 9 8844 7942", "veronicabaezvera61@gmail.com"], "1022638": ["12.523.195-0", "712383320", "julietabravo@gmail.com"], "1025055": ["13.506.322-3", "+56 9 8689 2077", "sandraletelier2@gmail.com"], "1026924": ["12.295.372-6", "+56 9 9038 5085", "alexis.rojass2021@gmail.com"], "1027533": ["10.056.897-7", "+56 9 9884 8153", "mirthachavez1962@gmail.com"], "1034458": ["15.672.768-7", "+56 9 4620 0580", "domenicarr1983@gmail.com"], "1038554": ["16.006.008-5", "321339", "eveloaus@gmail.com"], "1039835": ["12.520.192-K", "218518", "supermercadolosamigos@hotmail.com"], "1049850": ["10.524.151-8", "+56 9 6168 3702", "dondepablito11@hotmail.com"], "1051204": ["9.710.206-6", "+56 9 9718 5823", "pueblapatricia210@gmail.com"], "1055108": ["11.764.724-2", "+56 9 8768 2963", "rimar88@gmail.com"], "1055274": ["7.079.921-9", "671725", "marialeontina@hotmail.com"], "1056160": ["9.417.156-3", "+56 9 4457 9546", "ana.valdes15@hotmail.com"], "1056276": ["9.914.140-9", "+56 9 9490 2662", "mariamendezaraya15@gmail.com"], "1062299": ["3.537.071-4", "712678020", ""], "1062302": ["12.787.094-2", "+56 9 8689 2077", ""], "1063491": ["12.358.263-2", "+56 9 7442 0214", ""], "1063963": ["7.146.148-3", "+56 9 7371 7631", ""], "1064802": ["14.324.622-1", "+56 9 8834 1713", ""], "1065783": ["7.927.549-2", "+56 9 8827 1696", ""], "1065785": ["7.679.562-2", "+56 9 8437 3334", ""], "1069371": ["17.146.838-8", "+56 9 7385 4626", ""], "1073758": ["8.596.072-5", "246519", ""], "1074741": ["8.579.638-0", "+56 9 9092 9514", ""], "1075065": ["12.916.864-1", "071 22347", ""], "1077348": ["8.158.135-5", "621619", ""], "1079222": ["5.774.914-8", "+56 9 9311 9437", ""], "1088222": ["76.171.904-1", "+56 9 5158 6072", ""], "1095233": ["9.452.330-3", "+56 9 4073 6650", ""], "1096109": ["11.284.892-4", "+56 9 9077 0794", ""], "1096229": ["11.765.291-2", "+56 9 6114 9889", ""], "1096830": ["16.294.324-3", "+56 9 9680 2212", ""], "1099759": ["13.354.994-3", "+56 9 9127 8492", ""], "1100309": ["15.149.109-K", "+56 9 8848 8003", ""], "1100357": ["10.752.351-0", "+56 9 8191 7005", ""], "1100881": ["13.354.862-9", "071 22243", ""], "1101358": ["11.234.075-0", "+56 9 4214 3324", ""], "1103095": ["11.895.065-8", "+56 9 8309 2048", ""], "1103147": ["14.524.959-7", "+56 9 5761 9268", ""], "1103476": ["13.304.758-1", "071-244318", ""], "1104786": ["77.215.640-5", "+56 9 5178 1076", ""], "1104806": ["13.354.831-9", "+56 9 8204 5212", ""], "1107242": ["17.214.649-K", "+56 9 4216 7466", ""], "1107291": ["13.372.018-9", "+56 9 8179 8384", ""], "1113943": ["10.590.749-4", "+56 9 9768 9072", ""], "1115049": ["13.471.667-3", "+56 9 6268 1157", ""], "1117877": ["11.766.204-7", "+56 9 5487 2126", ""], "1118380": ["11.320.130-4", "+56 9 4035 4431", ""], "1123541": ["14.288.203-5", "+56 9 5015 3683", ""], "1124126": ["13.372.075-8", "+56 9 8642 1066", ""], "1129346": ["16.679.347-5", "+56 9 9411 3559", ""], "1130724": ["11.372.839-6", "+56 9 5605 1732", ""], "1131660": ["11.173.734-7", "+56 9 9872 6428", ""], "1138088": ["12.016.113-K", "+56 9 8220 7481", ""], "1138160": ["15.137.717-3", "+56 9 3255 9128", ""], "1139734": ["12.543.567-K", "+56 9 7979 4659", ""], "1140626": ["76.684.713-7", "+56 9 5849 0203", ""], "1145062": ["18.226.701-5", "+56 9 6642 1629", ""], "1147109": ["11.285.691-9", "+56 9 7755 8858", ""], "1147681": ["9.202.773-2", "71-2381586", ""], "1149188": ["16.808.696-2", "+56 9 7353 0312", ""], "1149705": ["8.837.890-3", "+56 9 9211 9802", ""], "1149830": ["9.666.345-5", "+56 9 9676 1114", ""], "1152120": ["9.942.460-5", "+56 9 7867 2155", ""], "1152885": ["9.452.330-3", "", ""], "1152997": ["9.874.403-7", "+56 9 6628 7531", ""], "1153560": ["12.588.458-K", "+56 9 6637 1276", ""], "1155196": ["15.137.238-4", "+56 9 5605 9555", ""], "1157958": ["76.876.276-7", "+56 9 4070 2583", ""], "1160998": ["7.853.777-9", "+56 9 8478 6727", ""], "1161391": ["15.140.645-9", "+56 9 7363 4994", ""], "1161393": ["76.853.651-1", "+56 9 9002 0881", ""], "1163921": ["15.149.034-4", "+56 9 5467 7160", ""], "1163933": ["13.505.954-4", "+56 9 5016 8825", ""], "1163996": ["18.781.347-6", "+56 9 8491 5639", ""], "1164296": ["13.784.484-2", "+56 9 7619 9059", ""], "1164478": ["76.948.817-0", "+56 9 6222 2152", ""], "1165546": ["10.109.559-2", "+56 9 9907 3227", ""], "1166666": ["15.117.163-K", "+56 9 6724 1410", ""], "1167573": ["14.345.458-4", "+56 9 9086 4455", ""], "1168097": ["16.456.029-5", "+56 9 6213 3322", ""], "1169053": ["19.104.947-0", "+56 9 4843 0258", ""], "1169144": ["13.101.644-1", "+56 9 4292 1979", ""], "1169404": ["76.818.567-0", "+56 9 9510 8530", ""], "1170325": ["13.785.413-9", "", ""], "1170418": ["18.893.097-2", "+56 9 9703 2518", ""], "1170996": ["8.983.004-4", "+56 9 6625 6805", ""], "1171314": ["13.305.330-1", "+56 9 6127 9327", ""], "1173985": ["9.849.939-3", "+56 9 8431 9434", ""], "1174028": ["16.856.829-0", "+56 9 3307 2655", ""], "1174617": ["13.355.159-K", "+56 9 6804 9480", ""], "1175817": ["13.614.219-4", "+56 9 9596 4861", ""], "1176055": ["14.055.643-2", "+56 9 8370 7777", ""], "1178364": ["7.608.568-4", "+56 9 9015 8376", ""], "1180542": ["17.322.839-2", "+56 9 9865 7035", ""], "1183408": ["9.450.651-4", "+56 9 3247 3917", ""], "1183476": ["12.591.287-7", "+56 9 9475 0227", ""], "1184806": ["10.202.518-0", "+56 9 9090 4310", ""], "1188110": ["12.521.662-5", "+56 9 6303 5989", ""], "1188197": ["14.054.980-0", "+56 9 3176 2098", ""], "1188691": ["14.542.191-8", "+56 9 8201 4601", ""], "1189981": ["77.251.437-9", "+56 9 7864 2483", ""], "1189989": ["77.282.951-5", "+56 9 9865 7035", ""], "1190244": ["13.355.140-9", "+56 9 4246 9952", ""], "1192470": ["14.056.009-K", "+56 9 4944 6381", ""], "1193141": ["25.795.691-1", "+56 9 3070 9909", ""], "1195580": ["77.159.815-3", "+56 9 7953 8721", ""], "1200901": ["77.555.401-0", "+56 9 6244 2521", ""], "1201256": ["17.287.439-8", "+56 9 7970 9297", ""], "1201656": ["18.474.363-9", "+56 9 6653 5277", ""], "1203256": ["21.198.754-5", "+56 9 5637 6452", ""], "1203776": ["77.608.658-4", "+56 9 5460 8961", ""], "1204073": ["17.214.649-K", "+56 9 4216 7466", ""], "1204878": ["13.575.223-1", "+56 9 7983 1912", ""], "1207007": ["13.613.517-1", "+56 9 6765 4167", ""], "1207270": ["77.602.759-6", "+56 9 4204 6577", ""], "1207695": ["77.227.221-9", "+56 9 5481 9597", ""], "1207698": ["10.237.063-5", "+56 9 9377 8055", ""], "1207843": ["77.707.647-7", "+56 9 6726 5798", ""], "1207955": ["12.728.234-K", "+56 9 9615 1140", ""], "1208775": ["11.122.356-4", "+56 9 5225 2286", ""], "1208902": ["77.599.813-K", "+56 9 7551 7203", ""], "1209152": ["16.090.663-4", "+56 9 3396 2321", ""], "1209518": ["8.177.644-K", "+56 9 6832 7004", ""], "1209526": ["10.166.407-4", "+56 9 7699 8472", ""], "1209784": ["15.136.633-3", "+56 9 5906 6246", ""], "1209870": ["27.412.985-9", "+56 9 7585 7735", ""], "1211811": ["15.746.785-9", "+56 9 5753 5135", ""], "1212045": ["77.688.256-9", "+56 9 3666 9278", ""], "1212399": ["17.564.617-5", "+56 9 8260 5795", ""], "1212484": ["19.965.596-5", "+56 9 3562 8842", ""], "1213044": ["13.505.791-6", "+56 9 4701 3179", ""], "1214831": ["14.324.647-7", "+56 9 7810 7621", ""], "1214970": ["77.809.069-4", "+56 9 6895 9757", ""], "1215104": ["77.635.648-4", "+56 9 8473 3021", ""], "1215154": ["12.527.640-7", "+56 9 4517 7178", ""], "1215350": ["11.562.141-6", "+56 9 4622 3380", ""], "1215365": ["17.508.938-1", "+56 9 4900 9896", ""], "1215393": ["14.433.271-7", "+56 9 3893 1200", ""], "1215749": ["10.450.196-6", "+56 9 5725 0982", ""], "1216108": ["8.452.002-0", "+56 9 7413 9668", ""], "1216687": ["16.298.017-3", "+56 9 7920 8286", ""], "1218701": ["12.297.029-9", "+56 9 4955 6884", ""], "1218943": ["9.505.586-9", "+56 9 4203 2478", ""], "1218986": ["77.852.725-1", "+56 9 5194 9615", ""], "1219579": ["77.566.395-2", "+56 9 6675 1074", ""], "1219749": ["15.145.584-0", "+56 9 7850 9326", ""], "1219953": ["18.893.371-8", "+56 9 4957 1572", ""], "1221029": ["19.009.869-9", "+56 9 5041 6162", ""], "1221252": ["20.802.970-3", "+56 9 6427 9194", ""], "1221301": ["77.343.667-3", "+56 9 8606 1421", ""], "1222856": ["76.975.452-0", "", ""], "1222875": ["15.149.740-3", "+56 9 3644 4874", ""], "1223570": ["10.113.874-7", "+56 9 5450 1889", ""], "1224104": ["11.999.747-K", "+56 9 3535 6483", ""], "1224134": ["16.256.053-0", "+56 9 7267 6232", ""], "1224622": ["16.837.523-9", "+56 9 8794 8462", ""], "1224898": ["77.922.678-6", "+56 9 5986 0651", ""], "1225671": ["5.590.344-1", "+56 9 6448 2159", ""], "1227178": ["77.977.244-6", "+56 9 3209 2011", ""], "1227772": ["15.773.164-5", "+56 9 8571 2326", ""], "1227802": ["11.894.429-1", "+56 9 3714 8437", ""], "1228464": ["9.914.140-9", "+56 9 4986 7969", ""], "1228785": ["18.692.452-5", "+56 9 6903 2174", ""], "1229786": ["77.977.157-1", "+56 9 5312 4430", ""], "1230048": ["77.946.991-3", "+56 9 5662 1721", ""], "1230356": ["14.435.098-7", "+56 9 4135 0919", ""], "1230385": ["17.886.455-6", "+56 9 3212 2905", ""], "1230430": ["13.328.786-8", "+56 9 3440 2268", ""], "1230533": ["76.980.721-7", "+56 9 9406 2099", ""], "1230812": ["17.820.895-0", "+56 9 7235 9723", ""], "1230814": ["11.319.485-5", "+56 9 8552 5963", ""], "1230816": ["18.779.075-1", "+56 9 7180 9779", ""], "1230853": ["15.285.033-6", "+56 9 8566 1705", ""], "1230991": ["8.249.774-9", "+56 9 3702 8958", ""], "1231013": ["17.339.904-9", "+56 9 5737 4636", ""], "1231211": ["15.137.397-6", "+56 9 9343 3976", ""], "1231270": ["78.124.861-4", "+56 9 5619 9932", ""], "1231405": ["78.106.188-3", "+56 9 7963 0162", ""], "1231666": ["14.516.428-1", "+56 9 2789 6714", ""], "1231737": ["16.730.075-8", "+56 9 4285 3502", ""], "1231998": ["76.534.128-0", "+56 9 7649 6350", ""], "1232210": ["13.787.670-1", "+56 9 2683 3677", ""], "1233624": ["78.145.707-8", "+56 9 2639 2748", ""], "1235695": ["78.159.762-7", "+56 9 6675 1074", ""], "1236110": ["16.730.209-2", "+56 9 2375 5075", ""], "1236222": ["76.361.317-8", "+56 9 9633 3410", ""], "1236223": ["78.289.718-7", "+56 9 9476 3662", ""], "1237227": ["15.568.606-5", "+56 9 9395 0122", ""], "1238639": ["78.294.928-4", "+56 9 9138 4725", ""], "1240138": ["9.283.124-8", "+56 9 7553 3618", ""], "1240832": ["8.452.002-0", "+56 9 7413 9668", ""], "1241434": ["78.283.327-8", "+56 9 5260 5876", ""], "1242167": ["15.135.526-9", "+56 9 2986 7428", ""], "1242765": ["78.361.695-5", "+56 9 4212 9626", ""], "1244134": ["78.269.499-5", "+56 9 7752 2694", ""], "1245411": ["78.402.303-6", "+56 9 8400 8841", ""], "1245473": ["78.201.118-9", "+56 9 7693 2124", ""], "1245994": ["78.163.423-9", "+56 9 9443 6224", ""], "1246141": ["20.106.387-6", "+56 9 7379 3008", ""], "1246225": ["13.857.587-K", "+56 9 4642 6899", ""], "1246981": ["78.375.177-1", "+56 9 4403 6042", ""], "1247097": ["78.424.018-5", "+56 9 7269 8802", ""], "1247598": ["78.355.284-1", "+56 9 9063 3056", ""], "1247920": ["78.211.581-2", "+56 9 3012 7790", ""], "1248367": ["78.350.374-3", "+56 9 4910 6338", ""], "1248697": ["78.462.606-7", "+56 9 9241 5802", ""], "1249128": ["76.979.358-5", "+56 9 4105 9678", ""], "1249794": ["78.348.142-1", "+56 9 4023 9078", ""], "1250398": ["78.372.198-8", "+56 9 9841 3484", ""], "1252131": ["11.766.109-1", "+56 9 8284 2889", ""], "1252472": ["12.542.545-3", "+56 9 5099 4425", ""], "1252537": ["9.751.974-9", "+56 9 6531 7130", ""], "1253882": ["78.536.825-8", "+56 9 9642 9719", ""]};
+    const zCI = cod => ZCI[String(cod)] || ['', '', ''];
+    const zCItel = c => zCI(c.cod)[1];
+    (function () { const o = zMCof; zMCof = function (cod) { const b = zCI(cod), base = {}; if (b[0]) base.rut = b[0]; if (b[2]) base.mail = b[2]; return Object.assign(base, o(cod)); }; })();
+    (function () { const o = zMCbox; zMCbox = function (c) { const box = o(c); if (!zMCof(c.cod).mail) { const n = box.querySelector('.zmc-n'); if (n) { n.innerHTML = '⚠️ <b>Este cliente no tiene correo registrado en CIAL.</b> Pídele un correo y mándaselo al jefe con el botón naranjo para que lo agregue.'; n.style.color = '#92400e'; } } return box; }; })();
+  </script>
+  <script>
+    // ===================== v30: Inicio más simple (clima en franja, relevancia junto a los días) · contacto en la ficha =====================
+    // ---- Clima: franja pequeña bajo el nombre del vendedor ----
+    function zWxStrip() {
+      const sub = document.querySelector('.app-header .header-sub'); if (!sub) return;
+      if (!sub.dataset.orig) sub.dataset.orig = sub.innerHTML;
+      try { if (!zWx || !zWx.j) { sub.innerHTML = sub.dataset.orig; return; } const s = zWxSum(zWx); sub.classList.add('zwx-on'); sub.innerHTML = `<span class="zwx-strip">${s.ic} <b>${s.temp}°</b>${s.tmax != null ? ` <i>máx ${s.tmax}°</i>` : ''} · UV <b style="color:${s.uv ? s.uv.c : 'inherit'}">${s.uvMax != null ? Math.round(s.uvMax) : '–'}</b> ${s.uv ? s.uv.n.toLowerCase() : ''}</span>`; } catch (e) { sub.innerHTML = sub.dataset.orig; }
+    }
+    (function () { const o = zWxCard; zWxCard = function () { o(); zWxStrip(); }; })();
+    document.addEventListener('DOMContentLoaded', () => setTimeout(zWxStrip, 500));
+
+    // ---- Relevancia dentro de Día de visita ----
+    const ZREL = ['R1', 'R2', 'R3', 'R4', 'R5'], ZDN = { LU: 'Lunes', MA: 'Martes', MI: 'Miércoles', JU: 'Jueves', VI: 'Viernes', SA: 'Sábado' };
+    const zDays = c => String(c.ruta || '').toUpperCase().split(/[^A-Z]+/).filter(d => ZDN[d]);
+    const zRelOf = c => String(c.rel || '').toUpperCase();
+    function zRelRow() {
+      const dg = document.getElementById('day-grid-container'); if (!dg) return;
+      let row = document.getElementById('zrel-row'); if (!row) { row = document.createElement('div'); row.id = 'zrel-row'; dg.insertAdjacentElement('afterend', row); }
+      const n = r => DATA.clientes.filter(c => zRelOf(c) === r).length, pr = DATA.clientes.filter(isR12).length;
+      row.innerHTML = `<div class="zrel-t">Clientes por relevancia <span>(toca para ver quiénes y qué día)</span></div>
+        <div class="zrel-p"><button data-r="P" class="pri">⭐ Prioritarios R1+R2 <b>${pr}</b></button>${ZREL.map(r => `<button data-r="${r}">${r} <b>${n(r)}</b></button>`).join('')}</div>`;
+      row.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); zRelOpen(b.dataset.r); });
+    }
+    function zRelOpen(r) {
+      const L = DATA.clientes.filter(c => r === 'P' ? isR12(c) : zRelOf(c) === r);
+      let m = document.getElementById('zrel-m'); if (!m) { m = document.createElement('div'); m.id = 'zrel-m'; m.className = 'zrel-m'; document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m) m.classList.remove('on'); }); }
+      const groups = Object.keys(ZDN).map(d => ({ d, C: L.filter(c => zDays(c).includes(d)).sort((a, b) => (a.seq || 999) - (b.seq || 999)) })).filter(g => g.C.length);
+      const sin = L.filter(c => !zDays(c).length);
+      if (sin.length) groups.push({ d: '', C: sin });
+      m.innerHTML = `<div class="zrel-b"><div class="zrel-h"><b>${r === 'P' ? '⭐ Prioritarios (R1 y R2)' : 'Clientes ' + r}</b><span>${L.length} clientes</span><button class="zrel-x">✕</button></div>
+        <div class="zrel-l">${groups.map(g => `<div class="zrel-d">${g.d ? '📅 ' + ZDN[g.d] : 'Sin día de ruta'} <span>${g.C.length}</span></div>` + g.C.map(c => `<div class="zrel-c" data-c="${c.cod}"><div><b>${zEsc(c.nom)}</b><small>${c.cod}${c.com ? ' · ' + zEsc(c.com) : ''}${r === 'P' ? ' · ' + zRelOf(c) : ''}</small></div><span class="${monthSold(c.cod) && Object.keys(monthSold(c.cod)).length || c.act ? 'ok' : ''}">${c.act ? '✓ compró' : 'falta'}</span></div>`).join('')).join('') || '<div class="zrel-d">No hay clientes con esta relevancia.</div>'}</div></div>`;
+      m.querySelector('.zrel-x').onclick = () => m.classList.remove('on');
+      m.querySelectorAll('.zrel-c').forEach(el => el.onclick = () => { const c = DATA.clientes.find(x => String(x.cod) === el.dataset.c), d = c && zDays(c)[0]; m.classList.remove('on'); try { if (d && typeof selectDay === 'function') selectDay(d); } catch (e) {} openClientDetail(+el.dataset.c); });
+      m.classList.add('on');
+    }
+    (function () {
+      const o = renderDayChips; renderDayChips = function () {
+        o(); Object.keys(ZDN).forEach(d => { const ch = document.getElementById('day-chip-' + d); if (!ch || ch.querySelector('.zrel-mini')) return; const k = DATA.clientes.filter(c => isR12(c) && zDays(c).includes(d)).length; if (!k) return; const s = document.createElement('div'); s.className = 'zrel-mini'; s.textContent = '⭐ ' + k + ' prioritario' + (k > 1 ? 's' : ''); ch.appendChild(s); });
+        zRelRow();
+      };
+    })();
+    document.addEventListener('DOMContentLoaded', () => setTimeout(() => { try { renderDayChips(); } catch (e) { zRelRow(); } }, 700));
+
+    // ---- Ficha: teléfono, correo y RUT del maestro ----
+    (function () {
+      const o = renderReg; renderReg = function () {
+        o(); const c = state.selectedClient; if (!c) return; const tc = document.querySelector('.detail-top-card'); if (!tc) return;
+        const old = tc.querySelector('.zci-line'); if (old) old.remove();
+        const n = (typeof zNoteOf === 'function' && zNoteOf(c)) || {}, tel = (n.tel || zCItel(c) || '').trim(), m = zMCof(c.cod);
+        if (!tel && !m.mail && !m.rut) return;
+        const d = document.createElement('div'); d.className = 'zci-line';
+        d.innerHTML = (tel ? `<div><span>📞</span><a href="tel:${zEsc(tel.replace(/[^\d+]/g, ''))}">${zEsc(tel)}</a><button data-v="${zEsc(tel)}">Copiar</button></div>` : '')
+          + `<div><span>✉️</span>${m.mail ? `<b>${zEsc(m.mail)}</b><button data-v="${zEsc(m.mail)}">Copiar</button>` : '<i>Sin correo registrado en CIAL</i>'}</div>`
+          + (m.rut ? `<div><span>🪪</span><b>${zEsc(m.rut)}</b><button data-v="${zEsc(m.rut)}">Copiar</button></div>` : '');
+        d.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); zCopy(b.dataset.v, b); });
+        tc.appendChild(d);
+      };
+    })();
+    (function () { const s = document.createElement('style'); s.textContent = `#z-wx{display:none!important}.app-header .header-sub.zwx-on{display:flex!important;visibility:visible!important;opacity:1!important;margin-top:2px}#screen-filter .card:has(#relev-grid-container){display:none!important}
+      .zwx-strip{font-size:.8rem;color:#e2e8f0;white-space:nowrap}.zwx-strip b{color:#fff}.zwx-strip i{font-style:normal;opacity:.8}
+      .zrel-mini{font-size:.66rem;font-weight:800;color:#b45309;margin-top:4px}
+      #zrel-row{margin-top:12px;border-top:1px dashed #e2e8f0;padding-top:10px}.zrel-t{font-size:.78rem;font-weight:800;color:#17212b}.zrel-t span{font-weight:500;color:#7b8794}
+      .zrel-p{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.zrel-p button{border:1.5px solid #e2e8f0;background:#fff;border-radius:999px;padding:6px 11px;font-size:.8rem;font-weight:700;color:#334155}.zrel-p button b{color:#17212b}.zrel-p button.pri{background:#fffbeb;border-color:#f59e0b;color:#92400e}
+      .zrel-m{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;display:none;align-items:flex-end}.zrel-m.on{display:flex}
+      .zrel-b{background:#fff;width:100%;max-height:82vh;border-radius:22px 22px 0 0;display:flex;flex-direction:column}.zrel-h{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid #e2e8f0}.zrel-h b{font-size:1.05rem}.zrel-h span{color:#7b8794;font-size:.8rem;flex:1}.zrel-x{border:none;background:#f1f5f9;border-radius:50%;width:32px;height:32px;font-size:1rem}
+      .zrel-l{overflow:auto;padding:4px 12px 20px}.zrel-d{font-weight:900;font-size:.85rem;color:#14532d;margin:12px 4px 4px;display:flex;justify-content:space-between}.zrel-d span{color:#7b8794}
+      .zrel-c{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border-radius:12px;background:#f8fafc;margin-top:5px}.zrel-c b{font-size:.85rem;display:block}.zrel-c small{color:#7b8794;font-size:.72rem}.zrel-c>span{font-size:.72rem;font-weight:800;color:#b91c1c;white-space:nowrap}.zrel-c>span.ok{color:#15803d}
+      .zci-line{margin-top:10px;display:flex;flex-direction:column;gap:6px}.zci-line>div{display:flex;align-items:center;gap:8px;font-size:.85rem;background:#f8fafc;border-radius:10px;padding:6px 8px}.zci-line a,.zci-line b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#17212b;font-weight:700;text-decoration:none}.zci-line i{flex:1;color:#92400e;font-size:.8rem}
+      .zci-line button{border:1.5px solid #16a34a;background:#fff;color:#166534;border-radius:8px;padding:4px 9px;font-weight:800;font-size:.75rem}.zci-line button.ok{background:#16a34a;color:#fff}
+      .zmc-jp{margin-top:8px;background:#fffbeb;border:1.5px solid #f59e0b;border-radius:12px;padding:10px}.zmc-jp label{font-size:.78rem;font-weight:800;color:#92400e}.zmc-jp input{width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:9px;border:1.5px solid #fcd34d;font-size:.95rem}.zmc-jp .zmc-b{margin-top:8px}`; document.head.appendChild(s); })();
   </script>
 </body>
 </html>
