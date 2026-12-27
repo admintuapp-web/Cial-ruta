@@ -6628,7 +6628,7 @@
           if (DATA.clientes.some(c => c.cod === cod)) { alert('Ya existe un cliente con ese código'); return; }
           const b = DATA.clientes[0] || {};
           const n = { cod, nom, nomLegal: nom, nombreCorto: '', nomCorto: '', vend: DATA.vendedor, dir: v('cn-dir'), com: v('cn-com').toUpperCase(), dis: b.dis || '', canal: b.canal || 'COBERTURA', padre: b.padre || 'COBERTURA', tipoNeg: v('cn-tipo'), ruta: v('cn-ruta'), rel: 'R5', prio: false, seg: 'R5', act: false, vta: 0, vtaFac: 0, fCom: 0, fFal: DATA.familiasOficiales.length, pct: 0, fal: DATA.familiasOficiales.slice(), compradas: [], cong: 0, vit: 0, ventaaa: 0, metames: 0, ofertas: [], tieneOferta: false, ofertaCompro: false, nuevo: true };
-          CLI.add.push(n); cliSave(); DATA.clientes.push(n);
+          n.fAdd = REG_HOY; CLI.add.push(n); cliSave(); DATA.clientes.push(n);
           if (state.activeRouteClients && (state.selectedDay === 'TODOS' || (n.ruta).includes(state.selectedDay))) state.activeRouteClients.push(n);
           m.classList.remove('on'); ['cn-nom', 'cn-cod', 'cn-dir', 'cn-com'].forEach(id => document.getElementById(id).value = '');
           regRefreshList(); mostrarToastSalir('Cliente agregado a ' + n.ruta);
@@ -7365,7 +7365,7 @@
     const zBaseTxt = (() => { const p = String(DATA.mes || '').split('-'); return p.length === 2 ? 'base ' + zMESES[+p[1] - 1].slice(0, 3) + ' ' + p[0] : 'base'; })();
     const zEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     // Feriados nacionales que caen en días de venta (no cuentan como día hábil)
-    const zFERIADOS = ['2026-12-08', '2026-12-25', '2027-01-01'];
+    const zFERIADOS = ['2026-12-08', '2026-12-25', '2026-12-31', '2027-01-01'];   // días sin venta (el 31-dic no se vende)
     // Días de venta del mes de FACTURACIÓN: se vende hoy y se factura mañana (lunes a viernes, sin feriados)
     function zSaleDays() {
       const p = REG_MES.split('-').map(Number), y = p[0], m = p[1], dim = new Date(y, m, 0).getDate(), all = [];
@@ -8824,7 +8824,8 @@
     let zKpiD = {}; try { zKpiD = JSON.parse(localStorage.getItem('rm_kpi_v2') || '') || {}; } catch (e) { zKpiD = {}; }
     const zKpiSave = () => { try { localStorage.setItem('rm_kpi_v2', JSON.stringify(zKpiD)); localStorage.setItem('rm_vta_v1', JSON.stringify(zVta)); } catch (e) {} };
     const zDt = d => new Date(d + 'T12:00:00'), zAdd = (d, n) => { const x = zDt(d); x.setDate(x.getDate() + n); return zYmd(x); };
-    const zWd = d => { const w = zDt(d).getDay(); return w >= 1 && w <= 5; };
+    const zFERI_FAC = ['2026-12-08', '2026-12-25', '2027-01-01'];   // feriados: no se factura ni llega KPI
+    const zWd = d => { const w = zDt(d).getDay(); return w >= 1 && w <= 5 && !zFERI_FAC.includes(d); };
     function zAddBD(d, n) { let x = d; const s = n < 0 ? -1 : 1; for (let i = 0; i < Math.abs(n);) { x = zAdd(x, s); if (zWd(x)) i++; } return x; }
     const zPrevBD = d => { let x = d; while (!zWd(x)) x = zAdd(x, -1); return x; };
     const zArrival = d => zAddBD(zPrevBD(d), 2);              // venta del día d → KPI que llega ese día
@@ -9408,6 +9409,363 @@
       html.zpro .reg-sub{position:relative;padding-left:10px}html.zpro .reg-sub::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:3px;border-radius:3px;background:linear-gradient(180deg,#00d27a,#00a3ff)}
       html.zpro .reg-b.si,html.zpro .reg-b.on.si{box-shadow:0 6px 16px rgba(0,210,122,.25)}
       html.zpro .detail-top-card{position:relative;overflow:hidden}html.zpro .detail-top-card::after{content:"";position:absolute;right:-60px;top:-60px;width:160px;height:160px;background:radial-gradient(circle,rgba(0,210,122,.18),transparent 65%);pointer-events:none}`; document.head.appendChild(s); })();
+  </script>
+  <script>
+    // ===================== v36: historial completo — el selector de reportes muestra TODOS los meses guardados, agrupados por mes =====================
+    function zRepFirst() {
+      let m = REG_MES; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^rm_reg_v2_\d{4}-\d{2}$/.test(k) && k.slice(10) < m) m = k.slice(10); } } catch (e) {}
+      Object.keys(zVta || {}).forEach(d => { const mk = zBillMes(d); if (mk < m) m = mk; });
+      return m;
+    }
+    zRepDays = function () {
+      const p = REG_MES.split('-').map(Number), out = [], t = new Date(zToday + 'T12:00:00');
+      const near = zYmd(new Date(p[0], p[1] - 2, 0));                      // mes actual y anterior: todos los días hábiles
+      const f = zRepFirst().split('-').map(Number), s0 = zYmd(new Date(f[0], f[1] - 1, 0));
+      for (let x = new Date(t); zYmd(x) >= s0; x.setDate(x.getDate() - 1)) {
+        const d = zYmd(x), w = x.getDay(), hab = w >= 1 && w <= 5 && !zFERIADOS.includes(d);
+        if ((d >= near && hab) || zDayHas(d)) out.push(d);
+      }
+      return out;
+    };
+    zRepExtras = function () {
+      const box = document.getElementById('reg-box'); if (!box) return;
+      let top = document.getElementById('z-rday-row');
+      if (!top) { top = document.createElement('div'); top.id = 'z-rday-row'; top.className = 'z-rday'; const tabs = document.getElementById('rk-tabs'); tabs.insertAdjacentElement('afterend', top); }
+      const D = zRepDays(), cur = zRepDay || zToday, G = [];
+      D.forEach(d => { const mk = zBillMes(d); let g = G[G.length - 1]; if (!g || g.mk !== mk) G.push(g = { mk, d: [] }); g.d.push(d); });
+      const one = G.length === 1;
+      const opt = d => `<option value="${d}" ${d === cur ? 'selected' : ''}>${zDayTxt(d)}${d !== zToday && zDayHas(d) ? ' ✓' : ''}</option>`;
+      top.innerHTML = `<label>📅 Reporte del día</label><select id="z-rday">${one ? G[0].d.map(opt).join('') : G.map(g => `<optgroup label="Facturación ${zMesTxt(g.mk)}">${g.d.map(opt).join('')}</optgroup>`).join('')}</select>`;
+      document.getElementById('z-rday').onchange = e => { zRepDay = e.target.value === zToday ? null : e.target.value; regOpen(); };
+      zVtaBox(box);
+    };
+  </script>
+  <script>
+    // ===================== v37: Pantalla REUNIÓN — Whole (todos) y R1·R2; semanal (lo que da el jefe + lo que lleva la app) y año completo =====================
+    const ZEV_P = [
+      { id: 'vlp', app: 'Vienesa LP', n: 'Vienesa Sureña LP 250 g', sku: '3054', m: 30 },
+      { id: 'vtsj', app: 'Vienesa tradicional SJ', n: 'Vienesa tradicional SJ', sku: '1020', m: 24.2 },
+      { id: 'vssj', app: 'Vienesa sureña SJ', n: 'Vienesa Sureña SJ 250 g', sku: '915', m: 16.5 },
+      { id: 'vw', app: 'Vienesa Winter', n: 'Vienesas Winter', sku: '', m: 27 },
+      { id: 'mlp', app: 'Mortadela LP', n: 'Mortadelas LP', sku: '', m: 50 },
+      { id: 'sclp', app: 'Salchichón cerveza LP', n: 'Cervecero LP', sku: '', m: 40 },
+      { id: 'hlp', app: 'Hamburguesa LP', n: 'Hamburguesas LP', sku: '', m: 35 },
+      { id: 'hsj', app: 'Hamburguesa SJ', n: 'Hamburguesa SJ 90 g', sku: '710', m: 21.3 },
+      { id: 'hw', app: 'Hamburguesa Winter', n: 'Hamburguesas Winter', sku: '', m: 12.2 },
+      { id: 'snk', app: 'Snackin LP', n: 'Snack', sku: '', m: 40 },
+      { id: 'toc', app: 'Tocino LP', n: 'Tocino', sku: '', m: 20 }];
+    const ZEV_HO = [{ id: 'jam', app: 'Fiambre o jamón', n: 'Jamón cerdo/pavo/pollo/fiambre', sku: '', m: 75 }, { id: 'sal', app: 'Salame', n: 'Salame', sku: '', m: 50 }, { id: 'toc', app: 'Tocino', n: 'Tocino', sku: '', m: 50 }];
+    const ZEV_PZ = [{ id: 'jam', app: 'Fiambre o jamón', n: 'Jamón cerdo/pavo/pollo/fiambre', sku: '', m: 85 }, { id: 'pep', app: 'Pepperoni', n: 'Pepperoni', sku: '', m: 80 }, { id: 'toc', app: 'Tocino', n: 'Tocino', sku: '', m: 75 }];
+    const ZEV_R12 = [
+      { id: 'vien', n: 'Vienesas', apps: ['Vienesa SJ', 'Vienesa LP', 'Vienesa Winter', 'Vienesa tradicional SJ', 'Vienesa sureña SJ', 'Vienesa de kilo SJ'], m: 100 },
+      { id: 'mort', n: 'Mortadelas', apps: ['Mortadela SJ', 'Mortadela LP', 'Mortadela Winter'], m: 100 },
+      { id: 'hamb', n: 'Hamburguesas', apps: ['Hamburguesa SJ', 'Hamburguesa LP', 'Hamburguesa Winter', 'Hamburguesa Bronto SJ'], m: 100 },
+      { id: 'jc', n: 'Jamón de cerdo', apps: ['Jamones de cerdo'], m: 100 },
+      { id: 'jpp', n: 'Jamón pavo / pollo', apps: ['Pechugas P.P'], m: 100 },
+      { id: 'pate', n: 'Paté ternera', apps: ['Paté'], m: 100 },
+      { id: 'cerv', n: 'Cervecero', apps: ['Salchichón cerveza LP'], m: 100 },
+      { id: 'sal', n: 'Salame', apps: ['Salame'], m: 100 },
+      { id: 'snk', n: 'Snack', apps: ['Snackin LP'], m: 40 },
+      { id: 'toc', n: 'Tocino', apps: ['Tocino LP'], m: 20 }].map(p => Object.assign({ sku: '', app: p.apps[0] }, p));
+    const ZEV_FO = [
+      { id: 'vlp', app: 'Vienesa LP', n: 'Salchicha Sureña LP 250 g', sku: '3054', m: null },
+      { id: 'l1000', app: 'Vienesa tradicional 500 gr SJ', n: 'Lanzamiento Vienesa trad. 500 g SJ', sku: '1000', m: null },
+      { id: 'p2269', app: 'Papa pre frita 500 gr SJ', n: 'Papa pre frita 500 g SJ', sku: '2269', m: null },
+      { id: 'duq', app: 'Papa Duquesa 1 kg SJ', n: 'Papa Duquesa 1 kg SJ', sku: '2271', m: null },
+      { id: 't3960', app: 'Tocino LP', n: 'Tocino LP 100 g', sku: '3960', m: null },
+      { id: 'pavo', app: 'Pechugas de pavo LP', apps: ['Pechugas de pavo LP', 'Pechugas P.P'], n: 'Pechuga de pavo LP (cocida, acaram., ahum.)', sku: '3017-3018-3019', m: null }];
+    let zEvMfo = {}; try { zEvMfo = JSON.parse(localStorage.getItem('rm_ev_mfo') || '{}') || {}; } catch (e) { zEvMfo = {}; }
+    const ZEV_SC = { w: { l: 'Todos', P: ZEV_P, k: 'rm_ev_v1', b: 'ev' }, fo: { l: 'Focos', P: ZEV_FO, k: 'rm_ev_fo_v1', b: 'evfo' }, r12: { l: 'R1·R2', P: ZEV_R12, k: 'rm_ev_r12_v1', b: 'ev12' }, ho: { l: 'HORECA', P: ZEV_HO, k: 'rm_ev_ho_v1', b: 'evho' }, pz: { l: 'Pizzerías', P: ZEV_PZ, k: 'rm_ev_pz_v1', b: 'evpz' } };
+    const zSP = sc => ZEV_SC[sc].P;
+    const ZEV_MES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    const ZEV_MESL = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    const ZEV_DIA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    const zEvLS = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+    const zEvLSs = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    let zEvU = {}; Object.keys(ZEV_SC).forEach(k => zEvU[k] = zEvLS(ZEV_SC[k].k, {}));          // meses anotados a mano
+    let zEvW = zEvLS('rm_evw_v1', {}); Object.keys(ZEV_SC).forEach(k => zEvW[k] = zEvW[k] || {});   // semanas: {fecha:{pid:{v,a}}}
+    let zReu = Object.assign({ sc: 'w', vw: 'sem', y: null, ym: null }, zEvLS('rm_reu_ui', {}));
+    const zReuDia = () => { const def = (typeof DATA !== 'undefined' && DATA.reuDia) || 2, d = zEvLS('rm_reu_dia', def); return d >= 1 && d <= 5 ? d : def; };
+    const zEvSaveU = sc => zEvLSs(ZEV_SC[sc].k, zEvU[sc]);
+    const zEvBase = sc => { if (typeof DATA === 'undefined') return null; const b = DATA[ZEV_SC[sc].b]; return b && b.p ? b : null; };
+    function zEvMeta(p, sc) { if (sc === 'fo') { const v = zEvMfo[p.id]; return typeof v === 'number' && v > 0 ? v : null; } if (sc && sc !== 'w') return p.m; try { const v = zPCT[zNorm(p.app)]; if (typeof v === 'number' && v > 0) return v; } catch (e) {} return p.m; }
+    const zHas = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+    // último dato semanal del jefe dentro de un mes (sirve de valor provisorio del mes)
+    function zEvWeekLast(sc, y, m) { const pre = `${y}-${String(m + 1).padStart(2, '0')}-`; const ds = Object.keys(zEvW[sc]).filter(d => d.startsWith(pre)).sort(); const o = {}; ds.forEach(d => Object.keys(zEvW[sc][d]).forEach(pid => { const x = zEvW[sc][d][pid]; if (x && x.v != null) o[pid] = x.v; })); return o; }
+    function zEvCell(sc, y, pid, m) {           // {v, src:'u'|'b'|'w'|null}
+      const u = zEvU[sc][y] && zEvU[sc][y][pid]; if (zHas(u, m)) return { v: u[m], src: 'u' };
+      const b = zEvBase(sc); if (b && String(b.anio) === String(y) && b.p[pid] && b.p[pid][m] != null) return { v: b.p[pid][m], src: 'b' };
+      const w = zEvWeekLast(sc, y, m)[pid]; if (w != null) return { v: w, src: 'w' };
+      return { v: null, src: null };
+    }
+    function zEvYears(sc) { const Y = new Set([String(new Date(zToday + 'T12:00:00').getFullYear())]); const b = zEvBase(sc); if (b) Y.add(String(b.anio)); Object.keys(zEvU[sc]).forEach(y => Y.add(y)); Object.keys(zEvW[sc]).forEach(d => Y.add(d.slice(0, 4))); return [...Y].sort(); }
+    const zEvCol = (v, meta) => v == null ? 'n' : meta == null ? 'b' : v >= meta ? 'g' : v >= meta * 0.8 ? 'y' : 'r';
+    const zEvF = v => v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
+    function zEvProd(sc, y, p) {
+      const cells = ZEV_MES.map((_, m) => zEvCell(sc, y, p.id, m)), has = cells.map((c, m) => [c.v, m]).filter(x => x[0] != null);
+      const avg = has.length ? has.reduce((a, x) => a + x[0], 0) / has.length : null, meta = zEvMeta(p, sc), sum = has.reduce((a, x) => a + x[0], 0);
+      let tr = 0; if (has.length >= 2) { const a = has[has.length - 1][0], b = has[has.length - 2][0]; tr = a > b + 0.05 ? 1 : a < b - 0.05 ? -1 : 0; }
+      const rem = 12 - has.length, need = rem > 0 ? (meta * 12 - sum) / rem : null;
+      return { cells, avg, meta, tr, n: has.length, rem, need: meta == null ? null : need, cum: avg == null || meta == null ? null : avg * 100 / meta };
+    }
+    function zEvSum(sc, y) {
+      const R = zSP(sc).map(p => Object.assign({ p }, zEvProd(sc, y, p))), W = R.filter(r => r.avg != null && r.cum != null), c = { g: 0, y: 0, r: 0 };
+      W.forEach(r => c[zEvCol(r.avg, r.meta)]++);
+      return { R, W, c, gen: W.length ? W.reduce((a, r) => a + Math.min(r.cum, 150), 0) / W.length : null };
+    }
+    // ---- lo que lleva la app este mes (marcas + archivo de la empresa) ----
+    function zEvScopeCl(sc) {
+      const C = DATA.clientes;
+      if (sc === 'r12') return C.filter(c => /^R[12]$/.test(String(c.rel || c.relevancia || '').toUpperCase()));
+      if (sc === 'ho' || sc === 'pz') { let L = []; try { L = grpCl(sc === 'ho' ? 'H' : 'P'); } catch (e) {} if (L.length) return L;
+        return sc === 'ho' ? C.filter(c => String(c.canal || c.padre || '').toUpperCase() === 'HORECA') : C.filter(c => /pizz/i.test(c.tipoNeg || '')); }
+      return C;
+    }
+    function zEvApp(sc) {
+      const C = zEvScopeCl(sc), N = C.length, o = {}; if (!N) return o;
+      const ms = C.map(c => monthSold(c.cod));
+      zSP(sc).forEach(p => { const A = p.apps || [p.app]; o[p.id] = ms.filter(s => A.some(a => s[a])).length * 100 / N; }); o._n = N; return o;
+    }
+    function zEvMeetings(y, m) { const d = zReuDia(), out = []; for (let x = new Date(y, m, 1, 12); x.getMonth() === m; x.setDate(x.getDate() + 1)) if (x.getDay() === d) out.push(zYmd(x)); return out; }
+    const zDM = d => { const p = d.split('-'); return +p[2] + '/' + +p[1]; };
+    // ---- pantalla ----
+    function zReuScreen() {
+      let el = document.getElementById('screen-reu'); if (el) return el;
+      const ref = document.getElementById('screen-metas'); el = document.createElement('div'); el.id = 'screen-reu'; el.className = 'screen';
+      (ref ? ref.parentNode : document.body).appendChild(el);
+      el.addEventListener('click', zReuClick); el.addEventListener('change', e => { if (e.target.id === 'zr-dia') { zEvLSs('rm_reu_dia', +e.target.value); zReuRender(); } });
+      return el;
+    }
+    function zReuOpen(opt) { Object.assign(zReu, opt || {}); zReuScreen(); if (currentScreenId === 'screen-reu') zReuRender(); else switchScreen('screen-reu'); }
+    function zReuSaveUI() { zEvLSs('rm_reu_ui', { sc: zReu.sc, vw: zReu.vw }); }
+    function zReuRender() {
+      const el = zReuScreen(), sc = zReu.sc, today = new Date(zToday + 'T12:00:00');
+      const Ys = zEvYears(sc); if (!zReu.y || !Ys.includes(zReu.y)) zReu.y = (() => { for (let i = Ys.length - 1; i >= 0; i--) if (zEvSum(sc, Ys[i]).W.length) return Ys[i]; return Ys[Ys.length - 1]; })();
+      if (!zReu.ym) zReu.ym = [today.getFullYear(), today.getMonth()];
+      const S = zEvSum(sc, zReu.y), cg = S.gen == null ? 'n' : S.gen >= 100 ? 'g' : S.gen >= 80 ? 'y' : 'r';
+      const low = S.W.slice().sort((a, b) => a.cum - b.cum).filter(r => r.cum < 100).slice(0, 3);
+      const segs = Object.keys(ZEV_SC).map(k => `<button data-r="sc" data-v="${k}" class="${sc === k ? 'on' : ''}">${ZEV_SC[k].l}<small>${zEvScopeCl(k).length} cl.</small></button>`).join('');
+      let h = `<div class="zr"><div class="zr-h"><div class="zr-t">🤝 Reunión</div><div class="zr-st">Lo que te evalúa el jefe: DN por producto vs meta</div></div>
+        ${zReuResumen()}
+        <div class="zr-seg zr-seg4">${segs}</div>
+        <div class="zr-seg zr-seg2"><button data-r="vw" data-v="sem" class="${zReu.vw === 'sem' ? 'on' : ''}">🗓️ Semanal</button><button data-r="vw" data-v="ano" class="${zReu.vw === 'ano' ? 'on' : ''}">📆 Año completo</button></div>`;
+      if (zReu.vw === 'sem') h += zReuSem(sc); else h += zReuAno(sc, S, cg, low, Ys);
+      h += `<div class="zev-leg"><span class="g">■</span> cumple la meta <span class="y">■</span> desde 80% de la meta <span class="r">■</span> bajo 80%</div></div>`;
+      el.innerHTML = h;
+    }
+    // ---- Resumen para la reunión: todo lo que pregunta el jefe en un solo lugar ----
+    function zReuResumen() {
+      const C = DATA.clientes, N = C.length, act = C.filter(c => c.act).length, ct = N ? act * 100 / N : 0, f95 = Math.max(0, Math.ceil(N * 0.95) - act);
+      const R5 = C.filter(c => String(c.rel || '').toUpperCase() === 'R5'), R5s = R5.filter(c => !c.act);
+      const R12 = zEvScopeCl('r12'), FAM = ZEV_R12.slice(0, 8);
+      const MSall = C.map(c => monthSold(c.cod)), FAMv = FAM.filter(p => MSall.some(s => p.apps.some(a => s[a]))), FAMx = FAM.filter(p => !FAMv.includes(p));
+      const R12ok = R12.filter(c => { const s = monthSold(c.cod); return FAMv.length && FAMv.every(p => p.apps.some(a => s[a])); }).length;
+      const col = (v, m) => v >= m ? 'g' : v >= m * 0.8 ? 'y' : 'r', cl = x => (x * 1).toFixed(0);
+      const ms = C.map(c => monthSold(c.cod)), pc = names => N ? ms.filter(s => names.some(a => s[a])).length * 100 / N : 0;
+      const yy = REG_MES.slice(0, 4), mm = +REG_MES.slice(5) - 1, jefe = id => { const c = zEvCell('fo', yy, id, mm); return c.v; };
+      const p3054 = pc(['Vienesa LP']), p1000 = pc([(typeof ZL !== 'undefined' && ZL.n) || 'Vienesa tradicional 500 gr SJ']), j3054 = jefe('vlp'), j1000 = jefe('l1000');
+      let nNew = 0, nNewM = 0; try { nNew = (CLI.add || []).length; nNewM = (CLI.add || []).filter(c => c.fAdd && zBillMes(c.fAdd) === REG_MES).length; } catch (e) {}
+      let cc = ''; try { if (document.getElementById('z-cc')) { const D = zCCdata(); cc = `<div class="zs-t"><b>🏆 Concurso</b><span>${zCCfmt(D.avg)}</span><small>${D.tr ? D.tr[1] : 'sin tramo aún'}</small></div>`; } } catch (e) {}
+      let mc = ''; try { const M = zMCstats(); mc = `<div class="zs-t"><b>📲 MiCIAL</b><span>${M.r}/${M.n}</span><small>${M.p}% registrados</small></div>`; } catch (e) {}
+      const r5l = zReu.r5 ? `<div class="zs-list">${R5s.slice().sort((a, b) => String(a.ruta).localeCompare(String(b.ruta))).map(c => `<div>• ${c.nom} <small>${c.ruta || ''}${c.com ? ' · ' + c.com : ''}</small></div>`).join('') || 'Todos tus R5 compraron este mes 🎉'}</div>` : '';
+      return `<div class="zs"><div class="zs-h">📋 Resumen para la reunión <small>${ZEV_MESL[+REG_MES.slice(5) - 1]} (facturación)</small></div>
+        <div class="zs-g">
+          <div class="zs-t ${col(ct, 95)}"><b>🎯 Cobertura total</b><span>${cl(ct)}%</span><small>${act}/${N} compraron · meta 95%${f95 ? ' · faltan ' + f95 : ''}</small></div>
+          <div class="zs-t ${R5s.length ? 'r' : 'g'}" data-r="r5"><b>😴 R5 sin compra</b><span>${R5s.length}</span><small>de ${R5.length} R5 · toca para ver ${zReu.r5 ? '▲' : '▼'}</small></div>
+          <div class="zs-t ${col(R12.length ? R12ok * 100 / R12.length : 0, 100)}"><b>⭐ R1·R2 completos</b><span>${R12ok}/${R12.length}</span><small>con las ${FAMv.length} familias clave${FAMx.length ? ' (sin dato en la app: ' + FAMx.map(p => p.n).join(', ') + ')' : ''}</small></div>
+          <div class="zs-t"><b>🌭 3054 Sureña LP</b><span>${zEvF(p3054)}%</span><small>app hoy${j3054 != null ? ' · jefe ' + zEvF(j3054) + '%' : ''}</small></div>
+          <div class="zs-t"><b>🚀 1000 Lanzamiento</b><span>${zEvF(p1000)}%</span><small>app hoy${j1000 != null ? ' · jefe ' + zEvF(j1000) + '%' : ''}</small></div>
+          <div class="zs-t"><b>🆕 Clientes nuevos</b><span>${nNewM}</span><small>agregados este mes · ${nNew} en total en la app</small></div>
+          ${cc}${mc}
+        </div>${r5l}</div>`;
+    }
+    function zReuSem(sc) {
+      const [y, m] = zReu.ym, today = new Date(zToday + 'T12:00:00'), isNow = y === today.getFullYear() && m === today.getMonth();
+      const D = zEvMeetings(y, m), app = isNow ? zEvApp(sc) : {}, dia = zReuDia();
+      const opts = [1, 2, 3, 4, 5].map(d => `<option value="${d}" ${d === dia ? 'selected' : ''}>${ZEV_DIA[d]}</option>`).join('');
+      let h = `<div class="zr-bar"><button data-r="mm" data-v="-1">‹</button><b>${ZEV_MESL[m]} ${y}</b><button data-r="mm" data-v="1">›</button></div>
+        <div class="zr-dia">Mi reunión es los <select id="zr-dia">${opts}</select></div>
+        <div class="zev-tip">Toca la semana y anota el % que te da el jefe (acumulado del mes). ${isNow ? '<b>App</b> es lo que la app lleva contado hoy con tus marcas y el archivo de la empresa.' : ''}</div>`;
+      if (!D.length) return h + '<div class="zr-empty">No hay reuniones este mes.</div>';
+      h += zSP(sc).map(p => {
+        const meta = zEvMeta(p, sc);
+        const cells = D.map(d => { const x = (zEvW[sc][d] || {})[p.id], v = x && x.v != null ? x.v : null, fut = d > zToday;
+          return `<button data-r="w" data-d="${d}" data-p="${p.id}" class="zev-c ${zEvCol(v, meta)}${fut && v == null ? ' fu' : ''}"><i>${zDM(d)}</i>${zEvF(v)}${x && x.a != null ? `<em>app ${zEvF(x.a)}</em>` : ''}</button>`; }).join('');
+        const a = app[p.id];
+        const ac = isNow ? `<div class="zev-c app ${zEvCol(a, meta)}"><i>App hoy</i>${zEvF(a)}</div>` : '';
+        const cols = D.length + (isNow ? 1 : 0);
+        return `<div class="zev-p"><div class="zev-ph"><div><b>${p.n}</b><small>${p.sku ? 'SKU ' + p.sku + ' · ' : ''}${zEvMetaTxt(sc, p, meta)}</small></div></div><div class="zev-g" style="grid-template-columns:repeat(${Math.max(cols, 3)},1fr)">${cells}${ac}</div></div>`;
+      }).join('');
+      return h;
+    }
+    function zReuAno(sc, S, cg, low, Ys) {
+      const yrs = Ys.map(y => `<button data-r="y" data-v="${y}" class="${y === zReu.y ? 'on' : ''}">${y}</button>`).join('');
+      let h = `<div class="zev-yrs">${yrs}</div>
+        <div class="zev-sum"><div class="zev-gen ${cg}"><span>${S.gen == null ? '—' : Math.round(S.gen) + '%'}</span><small>cumplimiento promedio de metas</small></div>
+        <div class="zev-cnt"><span>🟢 ${S.c.g}</span><span>🟡 ${S.c.y}</span><span>🔴 ${S.c.r}</span><small>productos según su promedio</small></div></div>`;
+      if (!S.W.length) h += `<div class="zr-empty">${sc !== 'w' ? 'Aún no hay datos de ' + ZEV_SC[sc].l + '. Anótalos en la reunión (semanal o mes a mes) o carga las tablas del jefe.' : 'Aún no hay datos para este año. Se llenan con lo que anotes en cada reunión.'}</div>`;
+      if (low.length) h += `<div class="zev-low"><b>Te bajan el promedio:</b>${low.map(r => `<div>• ${r.p.n}: ${zEvF(r.avg)}% vs meta ${zEvF(r.meta)}%</div>`).join('')}</div>`;
+      h += `<div class="zev-tip">Toca un mes para anotar el % del jefe. <b>~</b> = provisorio (última semana anotada). Punto blanco = anotado por ti.</div>`;
+      h += S.R.map(r => {
+        const ca = zEvCol(r.avg, r.meta), trs = r.tr > 0 ? '<b class="zev-up">▲</b>' : r.tr < 0 ? '<b class="zev-dn">▼</b>' : '';
+        const cells = r.cells.map((c, i) => `<button data-r="m" data-p="${r.p.id}" data-m="${i}" class="zev-c ${zEvCol(c.v, r.meta)}${c.src === 'u' ? ' ed' : ''}${c.src === 'w' ? ' pv' : ''}"><i>${ZEV_MES[i]}</i>${c.src === 'w' ? '~' : ''}${zEvF(c.v)}</button>`).join('');
+        let nd = '';
+        if (r.rem > 0 && r.n > 0 && r.meta != null) {
+          if (r.need <= r.avg) nd = `<div class="zr-need g">✅ Vas en meta. Mantén ≥ ${zEvF(Math.max(0, r.need))}% en los ${r.rem} mes${r.rem > 1 ? 'es' : ''} que quedan.</div>`;
+          else if (r.need > 100) nd = `<div class="zr-need r">La meta anual ya no alcanza; cada mes que subas mejora tu promedio.</div>`;
+          else nd = `<div class="zr-need ${r.need >= r.meta * 1.25 ? 'r' : 'y'}">🎯 Para cerrar el año en meta necesitas <b>${zEvF(r.need)}%</b> promedio en los ${r.rem} mes${r.rem > 1 ? 'es' : ''} que quedan.</div>`;
+        }
+        return `<div class="zev-p"><div class="zev-ph"><div><b>${r.p.n}</b><small>${r.p.sku ? 'SKU ' + r.p.sku + ' · ' : ''}${zEvMetaTxt(sc, r.p, r.meta)}</small></div><div class="zev-avg ${ca}">${trs}${zEvF(r.avg)}%<small>promedio</small></div></div><div class="zev-g">${cells}</div>${nd}</div>`;
+      }).join('');
+      const b = zEvBase(sc); if (b && String(b.anio) === zReu.y && b.nota) h += `<div class="zev-src">${b.nota}</div>`;
+      return h;
+    }
+    const zEvMetaTxt = (sc, p, m) => sc === 'fo' ? `<u data-r="meta" data-p="${p.id}">meta ${m == null ? 'sin definir' : zEvF(m) + '%'} ✏️</u>` : `meta ${zEvF(m)}%`;
+    function zEvAsk(lbl, cur) {
+      const v = prompt(lbl + '\n% que te dio el jefe (ej: 27,5). Deja vacío para borrar.', cur == null ? '' : String(cur).replace('.', ','));
+      if (v == null) return undefined; if (v.trim() === '') return null;
+      const x = parseFloat(v.replace(',', '.')); if (isNaN(x) || x < 0 || x > 100) { alert('Escribe un número entre 0 y 100.'); return undefined; } return x;
+    }
+    function zReuClick(e) {
+      const t = e.target.closest('[data-r]'); if (!t) return; const a = t.dataset.r, sc = zReu.sc;
+      if (a === 'r5') { zReu.r5 = !zReu.r5; return zReuRender(); }
+      if (a === 'meta') { const p = ZEV_FO.find(q => q.id === t.dataset.p), cur = zEvMfo[p.id], v = prompt(`Meta de ${p.n} (% de clientes). Deja vacío para quitarla.`, cur ? String(cur).replace('.', ',') : '');
+        if (v == null) return; const x = v.trim() === '' ? null : parseFloat(v.replace(',', '.')); if (x != null && (isNaN(x) || x <= 0 || x > 100)) { alert('Escribe un número entre 1 y 100.'); return; }
+        if (x == null) delete zEvMfo[p.id]; else zEvMfo[p.id] = x; try { localStorage.setItem('rm_ev_mfo', JSON.stringify(zEvMfo)); } catch (e) {} return zReuRender(); }
+      if (a === 'sc') { zReu.sc = t.dataset.v; zReu.y = null; zReuSaveUI(); return zReuRender(); }
+      if (a === 'vw') { zReu.vw = t.dataset.v; zReuSaveUI(); return zReuRender(); }
+      if (a === 'y') { zReu.y = t.dataset.v; return zReuRender(); }
+      if (a === 'mm') { let [y, m] = zReu.ym; m += +t.dataset.v; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } zReu.ym = [y, m]; return zReuRender(); }
+      if (a === 'm') { const pid = t.dataset.p, mi = +t.dataset.m, p = zSP(sc).find(q => q.id === pid), y = zReu.y, cur = zEvCell(sc, y, pid, mi);
+        const x = zEvAsk(`${p.n} · ${ZEV_MESL[mi]} ${y}${sc !== 'w' ? ' · ' + ZEV_SC[sc].l : ''}`, cur.v); if (x === undefined) return;
+        const U = zEvU[sc]; U[y] = U[y] || {}; U[y][pid] = U[y][pid] || {}; U[y][pid][mi] = x; zEvSaveU(sc); zEvCard(); return zReuRender(); }
+      if (a === 'w') { const d = t.dataset.d, pid = t.dataset.p, p = zSP(sc).find(q => q.id === pid), cur = (zEvW[sc][d] || {})[pid];
+        const x = zEvAsk(`${p.n} · reunión ${zDM(d)}${sc !== 'w' ? ' · ' + ZEV_SC[sc].l : ''}`, cur ? cur.v : null); if (x === undefined) return;
+        const W = zEvW[sc]; W[d] = W[d] || {};
+        if (x == null) delete W[d][pid]; else { const ap = zEvApp(sc)[pid]; W[d][pid] = { v: x, a: (cur && cur.a != null) ? cur.a : (d.slice(0, 7) === zToday.slice(0, 7) && ap != null ? Math.round(ap * 10) / 10 : null) }; }
+        zEvLSs('rm_evw_v1', zEvW); zEvCard(); return zReuRender(); }
+    }
+    // ---- tarjeta en Inicio ----
+    function zEvCard() {
+      const scr = document.getElementById('screen-filter'); if (!scr) return;
+      const Ys = zEvYears('w'); let y = Ys[Ys.length - 1]; for (let i = Ys.length - 1; i >= 0; i--) if (zEvSum('w', Ys[i]).W.length) { y = Ys[i]; break; }
+      const S = zEvSum('w', y); if (!S.W.length) { const o = document.getElementById('z-ev'); if (o) o.remove(); return; }
+      let el = document.getElementById('z-ev'); if (!el) { el = document.createElement('div'); el.id = 'z-ev'; el.addEventListener('click', () => zReuOpen({ vw: 'ano', sc: 'w' })); }
+      const a = document.getElementById('z-mc') || document.getElementById('z-cc') || document.getElementById('z-wx'); if (a) a.insertAdjacentElement('afterend', el); else scr.appendChild(el);
+      const cg = S.gen == null ? 'n' : S.gen >= 100 ? 'g' : S.gen >= 80 ? 'y' : 'r';
+      el.innerHTML = `<div class="zev-card"><div class="zev-ch"><span>📊 Mi evaluación ${y}</span><span class="zev-pill ${cg}">${Math.round(S.gen)}%</span></div><div class="zev-cn">🟢 ${S.c.g} &nbsp; 🟡 ${S.c.y} &nbsp; 🔴 ${S.c.r} &nbsp;productos · promedio del año vs meta</div><div class="zev-go">Ver en Reunión ›</div></div>`;
+    }
+    (function () {
+      const css = document.createElement('style');
+      css.textContent = `#z-ev{margin:12px 0}.zev-card{background:linear-gradient(135deg,#0f1b2d,#10261f);border:1px solid rgba(0,210,122,.35);border-radius:18px;padding:14px 16px;color:#e6f4ee;cursor:pointer}
+      .zev-ch{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:16px}.zev-cn{font-size:13px;margin-top:6px;opacity:.9}.zev-go{font-size:13px;color:#34d399;font-weight:700;margin-top:6px}
+      .zev-pill{padding:3px 10px;border-radius:999px;font-size:15px}.zev-pill.g{background:#16a34a}.zev-pill.y{background:#ca8a04}.zev-pill.r{background:#dc2626}.zev-pill.n{background:#475569}
+      #screen-reu{padding-bottom:110px}.zr{max-width:520px;margin:0 auto;padding:10px 12px 20px;color:#e5e7eb}
+      .zr-h{background:linear-gradient(135deg,#0f1b2d,#10261f);border:1px solid rgba(0,210,122,.3);border-radius:18px;padding:14px 16px}.zr-t{font-size:22px;font-weight:800}.zr-st{font-size:13px;opacity:.75}
+      .zr-seg{display:flex;background:#0f172a;border:1px solid #1e293b;border-radius:999px;padding:4px;margin-top:10px;gap:4px}.zr-seg button{flex:1;border:0;border-radius:999px;padding:9px 6px;background:none;color:#94a3b8;font-weight:800;font-size:14px}
+      .zr-seg button.on{background:#00d27a;color:#04130c}.zr-seg4 button{font-size:11.5px;padding:7px 1px;line-height:1.15}.zev-c.b{background:#1e40af}.zev-avg.b{color:#93c5fd}.zev-ph u{text-decoration:none;color:#93c5fd;cursor:pointer}.zr-seg4 small{display:block;font-size:10px;font-weight:600;opacity:.75}.zr-seg2 button.on{background:#facc15;color:#1a1400}
+      .zr-bar{display:flex;align-items:center;justify-content:space-between;margin-top:12px;background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:6px}.zr-bar b{font-size:17px}
+      .zr-bar button{width:42px;height:38px;border:0;border-radius:10px;background:#1f2937;color:#fff;font-size:22px}
+      .zr-dia{margin-top:8px;font-size:14px}.zr-dia select{background:#1f2937;color:#fff;border:1px solid #334155;border-radius:10px;padding:6px 8px;font-weight:700;margin-left:4px}
+      .zs{margin-top:10px;background:#0f172a;border:1px solid #1e293b;border-radius:18px;padding:12px}.zs-h{font-weight:800;font-size:16px}.zs-h small{font-weight:600;font-size:12px;opacity:.65;margin-left:6px}
+      .zs-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.zs-t{background:#111c30;border:1px solid #23324a;border-radius:14px;padding:9px 10px;cursor:default}
+      .zs-t b{display:block;font-size:12.5px}.zs-t span{display:block;font-size:22px;font-weight:800;margin-top:2px}.zs-t small{display:block;font-size:11px;opacity:.75;line-height:1.3}
+      .zs-t.g span{color:#22c55e}.zs-t.y span{color:#facc15}.zs-t.r span{color:#f87171}.zs-t[data-r]{cursor:pointer}
+      .zs-list{margin-top:8px;max-height:260px;overflow-y:auto;font-size:13px;line-height:1.5;background:#111827;border-radius:12px;padding:8px 10px}.zs-list small{opacity:.6}
+      .zr-empty{margin-top:12px;background:#111827;border:1px dashed #334155;border-radius:14px;padding:12px;font-size:14px;color:#cbd5e1}
+      .zr-need{margin-top:8px;font-size:12.5px;border-radius:10px;padding:7px 10px;background:#1e293b}.zr-need.g{color:#86efac}.zr-need.y{color:#fde68a}.zr-need.r{color:#fca5a5}
+      .zev-yrs{display:flex;gap:8px;margin:12px 0}.zev-yrs button{background:#1f2937;color:#cbd5e1;border:1px solid #334155;border-radius:999px;padding:6px 14px;font-weight:700}.zev-yrs button.on{background:#00d27a;color:#04130c;border-color:#00d27a}
+      .zev-sum{display:flex;gap:10px}.zev-gen,.zev-cnt{flex:1;background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:12px;text-align:center}
+      .zev-gen span{font-size:30px;font-weight:800;display:block}.zev-gen.g span{color:#22c55e}.zev-gen.y span{color:#facc15}.zev-gen.r span{color:#f87171}.zev-gen small,.zev-cnt small{font-size:11px;opacity:.7;display:block;margin-top:2px}
+      .zev-cnt span{display:inline-block;font-size:18px;font-weight:800;margin:4px 5px 6px}
+      .zev-low{margin-top:10px;background:#2a1215;border:1px solid #7f1d1d;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.5}.zev-low b{display:block;color:#fca5a5}
+      .zev-tip{margin:10px 0;font-size:13px;background:#0b2a1f;border:1px solid #14532d;border-radius:12px;padding:8px 12px;color:#bbf7d0}
+      .zev-p{background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:12px;margin-top:10px}.zev-ph{display:flex;justify-content:space-between;align-items:center;gap:8px}
+      .zev-ph b{font-size:15px;display:block}.zev-ph small{font-size:12px;opacity:.7}.zev-avg{font-size:20px;font-weight:800;text-align:right;white-space:nowrap}.zev-avg small{display:block;font-size:10px;font-weight:600;opacity:.7}
+      .zev-avg.g{color:#22c55e}.zev-avg.y{color:#facc15}.zev-avg.r{color:#f87171}.zev-avg.n{color:#94a3b8}.zev-up{color:#22c55e;font-size:13px;margin-right:3px}.zev-dn{color:#f87171;font-size:13px;margin-right:3px}
+      .zev-g{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:10px}.zev-c{position:relative;border:0;border-radius:10px;padding:5px 0 6px;font-weight:800;font-size:13px;color:#fff;background:#334155;font-family:inherit}
+      .zev-c i{display:block;font-style:normal;font-size:10px;font-weight:600;opacity:.85}.zev-c em{display:block;font-style:normal;font-size:9.5px;font-weight:600;opacity:.8;margin-top:1px}
+      .zev-c.g{background:#15803d}.zev-c.y{background:#a16207}.zev-c.r{background:#b91c1c}.zev-c.n{background:#1e293b;color:#64748b}.zev-c.fu{opacity:.55}
+      .zev-c.app{outline:2px dashed rgba(255,255,255,.55);outline-offset:-3px;text-align:center}.zev-c.pv{font-style:italic;opacity:.8}
+      .zev-c.ed::after{content:'';position:absolute;top:4px;right:5px;width:6px;height:6px;border-radius:50%;background:#fff}
+      .zev-leg{margin-top:14px;font-size:12px;opacity:.85}.zev-leg .g{color:#22c55e}.zev-leg .y{color:#facc15}.zev-leg .r{color:#f87171}.zev-src{font-size:11px;opacity:.55;margin-top:6px}
+      #tabbar button{font-size:.62rem!important;min-width:0}#tabbar svg{width:20px!important;height:20px!important}`;
+      document.head.appendChild(css);
+      // botón Reunión en la barra (antes de Reportes)
+      const addBtn = () => {
+        const nav = document.getElementById('tabbar'); if (!nav || nav.querySelector('[data-t=reu]')) return;
+        const b = document.createElement('button'); b.dataset.t = 'reu';
+        b.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5"/><path d="M13 14.2c.9-.2 1.9-.2 3-.2 2.7 0 4.9 2 5.5 5"/></svg>Reunión';
+        nav.insertBefore(b, nav.querySelector('[data-t=rep]'));
+        b.addEventListener('click', e => { e.stopPropagation(); zReuOpen(); });
+      };
+      addBtn(); document.addEventListener('DOMContentLoaded', addBtn); window.addEventListener('load', addBtn);
+      try { new MutationObserver(() => addBtn()).observe(document.body || document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+      const ss = switchScreen; switchScreen = function (id, p) { if (id === 'screen-reu') { zReuScreen(); try { zReuRender(); } catch (e) { console.error(e); } } ss(id, p); const b = document.querySelector('#tabbar [data-t=reu]'); if (b) b.classList.toggle('on', currentScreenId === 'screen-reu'); };
+      document.addEventListener('DOMContentLoaded', () => setTimeout(zEvCard, 1500));
+      try { const o = zHomeOrder; zHomeOrder = function () { o(); try { zEvCard(); } catch (e) {} }; } catch (e) {}
+    })();
+  </script>
+  <script>
+    // ===================== v38: 🎯 qué ofrecer en la ficha · filtro R5 sin compra · aviso de reunión =====================
+    function zFocoYear() { const Y = zEvYears('w'); for (let i = Y.length - 1; i >= 0; i--) if (zEvSum('w', Y[i]).W.length) return Y[i]; return null; }
+    function zFocoProds() {            // productos que más te bajan el promedio (cumplimiento < 100%), máx 3
+      const y = zFocoYear(); if (!y) return [];
+      return zEvSum('w', y).W.slice().filter(r => r.cum < 100).sort((a, b) => a.cum - b.cum).slice(0, 3).map(r => r.p);
+    }
+    // ---- 1) Ficha: qué ofrecer primero ----
+    (function () {
+      const o = renderReg; renderReg = function () {
+        o(); try {
+          const c = state.selectedClient; if (!c) return; const card = document.querySelector('#detail-registro-container .reg-card'); if (!card) return;
+          const old = card.querySelector('.zfo-box'); if (old) old.remove();
+          const F = zFocoProds(); if (!F.length) return; const s = monthSold(c.cod), miss = F.filter(p => !s[p.app]);
+          const box = document.createElement('div'); box.className = 'zfo-box';
+          box.innerHTML = miss.length ? `<b>🎯 Ofrece primero</b><span>${miss.map(p => p.app).join(' · ')}</span><small>Son los que más te bajan el promedio en tu evaluación y este cliente aún no los compra este mes.</small>`
+            : `<b>🎯 Productos foco</b><span>✔ Este cliente ya compró tus productos foco este mes</span>`;
+          const t = card.querySelector('.reg-t'); if (t) t.insertAdjacentElement('afterend', box); else card.prepend(box);
+          card.querySelectorAll('.reg-chips .reg-c').forEach(b => { const tx = b.textContent.replace(/^[✅👁🎯\s]+/u, '').trim(); if (miss.some(p => zNorm(p.app) === zNorm(tx))) { b.classList.add('zfo'); if (!b.textContent.includes('🎯')) b.insertAdjacentText('afterbegin', '🎯 '); } });
+        } catch (e) { console.error(e); }
+      };
+    })();
+    // ---- 2) Ruta: filtro R5 sin compra ----
+    const zIsR5 = c => String(c.rel || '').toUpperCase() === 'R5';
+    (function () {
+      const add = () => { const fb = document.getElementById('btn-status-micial') || document.getElementById('btn-status-foco'); if (!fb || document.getElementById('btn-status-r5')) return;
+        const b = document.createElement('button'); b.className = 'status-tab-btn tab-r5'; b.id = 'btn-status-r5'; b.onclick = () => setStatusFilter('R5_SIN'); b.innerHTML = '<span>😴 R5 sin compra</span> <span id="badge-count-r5">(0)</span>'; fb.insertAdjacentElement('afterend', b); };
+      add(); document.addEventListener('DOMContentLoaded', add);
+      const oa = applyRouteFilters; applyRouteFilters = function () { oa(); if (state.selectedStatus === 'R5_SIN') { state.displayClients = (state.displayClients || []).filter(c => zIsR5(c) && !c.act); state.currentPage = 1; renderClientListPage(); } };
+      const ou = updateStatusTabButtons; updateStatusTabButtons = function () { ou(); const b = document.getElementById('btn-status-r5'); if (b) b.classList.toggle('active', state.selectedStatus === 'R5_SIN'); };
+      const or = renderClientListPage; renderClientListPage = function () { or(); const R = state.activeRouteClients || [], bc = document.getElementById('badge-count-r5'); if (bc) bc.textContent = '(' + R.filter(c => zIsR5(c) && !c.act).length + ')'; };
+    })();
+    // ---- 4) Inicio: aviso el día hábil antes de la reunión y el mismo día ----
+    function zReuNext() { const dia = zReuDia(); for (let i = 0; i < 8; i++) { const d = zAdd(zToday, i); if (zDt(d).getDay() === dia) return d; } return null; }
+    function zReuAlertCard() {
+      const scr = document.getElementById('screen-filter'); if (!scr) return; let el = document.getElementById('z-ral');
+      const m = zReuNext(), hoy = m === zToday, prev = m ? zAddBD(m, -1) : null, show = m && (hoy || prev === zToday) && zEvLS('rm_reu_al', '') !== zToday;
+      if (!show) { if (el) el.remove(); return; }
+      const app = zEvApp('w'), low = ZEV_P.map(p => ({ p, a: app[p.id], m: zEvMeta(p, 'w') })).filter(x => x.a != null && x.a < x.m * 0.8).sort((a, b) => a.a / a.m - b.a / b.m).slice(0, 4);
+      // sin avance: últimas dos reuniones del mes con dato del jefe
+      const pre = zToday.slice(0, 7), ds = Object.keys(zEvW.w || {}).filter(d => d.startsWith(pre) && d <= zToday).sort();
+      const stuck = ds.length >= 2 ? ZEV_P.filter(p => { const a = (zEvW.w[ds[ds.length - 2]] || {})[p.id], b = (zEvW.w[ds[ds.length - 1]] || {})[p.id]; return a && b && b.v <= a.v; }) : [];
+      if (!el) { el = document.createElement('div'); el.id = 'z-ral'; el.addEventListener('click', e => { if (e.target.closest('[data-x]')) { zEvLSs('rm_reu_al', zToday); el.remove(); return; } zReuOpen({ sc: 'w', vw: 'sem' }); }); }
+      const a = document.getElementById('z-wx') || document.querySelector('#screen-filter .hero, #screen-filter > *'); if (a) a.insertAdjacentElement('afterend', el); else scr.prepend(el);
+      el.innerHTML = `<div class="zral"><button data-x class="zral-x">✕</button><b>${hoy ? '📅 Hoy es tu reunión' : '🔔 Mañana es tu reunión'} (${ZEV_DIA[zDt(m).getDay()].toLowerCase()} ${zDM(m)})</b>
+        ${low.length ? `<div class="zral-l"><u>Van bajo la meta este mes (app hoy):</u>${low.map(x => `<div>• ${x.p.n}: ${zEvF(x.a)}% · meta ${zEvF(x.m)}%</div>`).join('')}</div>` : '<div class="zral-l">✔ Todos tus productos van sobre el 80% de la meta.</div>'}
+        ${stuck.length ? `<div class="zral-l"><u>Sin avance desde la reunión pasada:</u> ${stuck.map(p => p.n).join(', ')}</div>` : ''}
+        <small>Toca para abrir Reunión ›</small></div>`;
+    }
+    (function () {
+      const css = document.createElement('style');
+      css.textContent = `.zfo-box{margin:8px 0 10px;background:#fff7e0;border:2px solid #f59e0b;border-radius:14px;padding:9px 12px;color:#422006}.zfo-box b{display:block;font-size:14px}.zfo-box span{display:block;font-weight:800;font-size:15px;margin-top:2px}.zfo-box small{display:block;font-size:11.5px;opacity:.8;margin-top:3px}
+      .reg-c.zfo{outline:3px solid #f59e0b!important;outline-offset:1px}
+      #z-ral{margin:12px 0}.zral{position:relative;background:linear-gradient(135deg,#3b1d06,#1f2937);border:1px solid #f59e0b;border-radius:18px;padding:13px 40px 12px 15px;color:#fde68a;cursor:pointer}
+      .zral b{font-size:16px;color:#fff}.zral-l{font-size:13px;margin-top:7px;line-height:1.45;color:#fde68a}.zral-l u{text-decoration:none;font-weight:800;color:#fbbf24;display:block}.zral small{display:block;margin-top:7px;color:#34d399;font-weight:700}
+      .zral-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:15px}`;
+      document.head.appendChild(css);
+      document.addEventListener('DOMContentLoaded', () => setTimeout(zReuAlertCard, 1600));
+      try { const o = zHomeOrder; zHomeOrder = function () { o(); try { zReuAlertCard(); } catch (e) {} }; } catch (e) {}
+    })();
   </script>
 </body>
 </html>
