@@ -10366,5 +10366,170 @@
     document.head.appendChild(css);
   })();
 </script>
+<script>
+  /* v47: Reunión ordenada — pantalla principal corta, cada grupo en su propia página, detalle al tocar */
+  (function () {
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const CY = () => String(new Date(zToday + 'T12:00:00').getFullYear());
+    const LBL = { vlp: '3054 Sureña LP', vtsj: 'Tradicional SJ', vssj: 'Sureña SJ 250 g', vksj: 'Tradicional kilo SJ', vw: 'Vienesas Winter', mlp: 'Mortadelas LP', sclp: 'Cervecero LP', hlp: 'Hamburguesas LP', hsj: 'Hamburguesa SJ 90 g', hw: 'Hamburguesas Winter', snk: 'Snack', toc: 'Tocino' };
+    const G = {
+      all: { t: 'Todos los clientes (All)', i: '🌐', subs: [['w', 'Productos'], ['fa', 'Familias']] },
+      r12: { t: 'R1·R2', i: '⭐', subs: [['r12', '']] },
+      ho: { t: 'HORECA', i: '🍽️', subs: [['ho', '']] },
+      pz: { t: 'Pizzerías', i: '🍕', subs: [['pz', '']] },
+      fo: { t: 'Focos', i: '🎯', subs: [['fo', '']] },
+      car: { t: 'Cartera', i: '📋', subs: [] }
+    };
+    const ORDER = ['all', 'r12', 'ho', 'pz', 'fo', 'car'];
+    const curYM = () => [REG_MES.slice(0, 4), +REG_MES.slice(5) - 1];
+    let APP = {};
+    const app = sc => APP[sc] || (APP[sc] = (() => { try { return zEvApp(sc); } catch (e) { return {}; } })());
+    function rd(sc, p) {
+      const [yy, mm] = curYM(), meta = zEvMeta(p, sc), c = zEvCell(sc, yy, p.id, mm), A = app(sc), a = A[p.id], v = c.v != null ? c.v : a;
+      const n = A._n || 0, need = meta != null && a != null && n ? Math.ceil(meta * n / 100 - 1e-9) - Math.round(a * n / 100) : null;
+      let g = null; try { g = zGrow(sc, yy, p.id); } catch (e) {}
+      return { p, sc, meta, j: c.v, src: c.src, a, v, k: zEvCol(v, meta), need, g, n: (sc === 'w' && LBL[p.id]) || p.n };
+    }
+    const rows = sc => zSP(sc).filter(p => !(sc === 'fa' && (p.id === 'snk' || p.id === 'toc'))).map(p => rd(sc, p));
+    const dots = R => { const c = { g: 0, y: 0, r: 0 }; R.forEach(r => { if (c[r.k] != null) c[r.k]++; }); return `${c.g ? `<i class="d g">${c.g}</i>` : ''}${c.y ? `<i class="d y">${c.y}</i>` : ''}${c.r ? `<i class="d r">${c.r}</i>` : ''}`; };
+    function yearStats() {
+      const y = CY(), up = [], ok = [];
+      ['w', 'fa', 'r12', 'ho', 'pz'].forEach(sc => zSP(sc).forEach(p => { if (sc === 'fa' && (p.id === 'snk' || p.id === 'toc')) return;
+        try { const g = zGrow(sc, y, p.id); if (g && g.d > 0.05) up.push(1); const R = zEvProd(sc, y, p); if (R.avg != null && R.meta != null && R.avg >= R.meta && !(sc === 'r12' && (p.id === 'snk' || p.id === 'toc'))) ok.push(1); } catch (e) {} }));
+      return { up: up.length, ok: ok.length };
+    }
+    // ---- piezas reutilizadas de la versión anterior (Cartera y R1·R2 completos) ----
+    function oldParts() { const t = document.createElement('div'); try { t.innerHTML = zReuResumen(); } catch (e) {} return t; }
+    // ---- pantalla principal ----
+    function home() {
+      APP = {}; const [yy, mm] = curYM(), Y = yearStats(), C = DATA.clientes, N = C.length, act = C.filter(c => c.act).length, ct = N ? Math.round(act * 100 / N) : 0, f95 = Math.max(0, Math.ceil(N * 0.95) - act);
+      let pend = 0; const R = {}; ['w', 'fa', 'r12', 'ho', 'pz', 'fo'].forEach(sc => { R[sc] = rows(sc); pend += R[sc].filter(r => r.k === 'r').length; });
+      const nx = (() => { try { return zReuNext(); } catch (e) { return null; } })(), dia = zReuDia();
+      const opts = [1, 2, 3, 4, 5].map(d => `<option value="${d}" ${d === dia ? 'selected' : ''}>${ZEV_DIA[d]}</option>`).join('');
+      let r12t = ''; try { const t = oldParts(), b = t.querySelector('[data-v="r12"] span'); if (b) r12t = b.textContent; } catch (e) {}
+      const N_ = zEvLS('rm_reu_notas', {}), nd = Object.keys(N_).filter(d => d < zToday && N_[d]).sort().pop();
+      const row = (k, sub, dd) => `<button class="zh-row" data-r="pg" data-v="${k}"><span class="zh-i">${G[k].i}</span><span class="zh-t">${G[k].t}${sub ? `<small>${sub}</small>` : ''}</span><span class="zh-d">${dd}</span><b>›</b></button>`;
+      return `<div class="zh">
+        <div class="zh-top"><div><b>Reunión · ${ZEV_MESL[mm].toLowerCase()}</b><small>${nx ? (nx === zToday ? 'hoy' : ZEV_DIA[zDt(nx).getDay()].toLowerCase() + ' ' + zDM(nx)) : ''}</small></div><button class="zh-an" data-r="form">✍️ Anotar</button></div>
+        <div class="zh-k">
+          <button data-r="pg" data-v="av"><span class="g">${Y.ok}</span><small>metas cumplidas en el año</small></button>
+          <button data-r="pg" data-v="av"><span class="g">${Y.up}</span><small>crecen vs ${+CY() - 1}</small></button>
+          <button data-r="pg" data-v="pend"><span class="r">${pend}</span><small>bajo meta este mes</small></button>
+        </div>
+        <div class="zh-l">
+          ${row('all', 'productos y familias', dots(R.w.concat(R.fa)))}
+          ${row('r12', r12t ? r12t + ' completos' : '', dots(R.r12))}
+          ${row('ho', '', dots(R.ho))}
+          ${row('pz', '', dots(R.pz))}
+          ${row('fo', '', dots(R.fo))}
+          ${row('car', `cobertura ${ct}%`, f95 ? `<i class="d r">faltan ${f95}</i>` : '<i class="d g">95% ✔</i>')}
+        </div>
+        ${nd ? `<div class="zh-nt"><b>📝 Pidió el jefe (${zDM(nd)})</b>${esc(N_[nd]).replace(/\n/g, '<br>')}</div>` : ''}
+        <div class="zh-leg"><i class="d g">n</i> en meta <i class="d y">n</i> cerca <i class="d r">n</i> bajo · este mes</div>
+        <div class="zh-dia">Mi reunión es los <select id="zr-dia">${opts}</select></div>
+      </div>`;
+    }
+    // ---- tabla de un grupo ----
+    function table(sc) {
+      const R = rows(sc), [yy] = curYM(), py = +yy - 1;
+      return `<table class="zt"><tr><th>Producto</th><th>${'Mes'}</th><th>Meta</th><th>vs ${py}</th></tr>${R.map(r => {
+        const key = sc + '|' + r.p.id, op = zReu.pd === key, gr = r.g ? `<span class="${r.g.d >= 0 ? 'up' : 'dn'}">${r.g.d >= 0 ? '▲' : '▼'} ${zEvF(Math.abs(r.g.r))}%</span>` : '<span class="nn">—</span>';
+        const det = op ? `<tr class="zt-x"><td colspan="4">
+          <div>${r.j != null ? `Jefe: <b>${zEvF(r.j)}%</b>${r.src === 'w' ? ' (última reunión)' : ''} · ` : ''}App hoy: <b>${zEvF(r.a)}%</b>${r.meta != null ? ` · meta <b>${zEvF(r.meta)}%</b>` : ' · sin meta'}</div>
+          ${r.need != null ? `<div>${r.need > 0 ? `Te faltan <b>${r.need}</b> cliente${r.need > 1 ? 's' : ''} este mes para la meta` : '✔ Ya tienes los clientes para la meta'}</div>` : ''}
+          ${r.g ? `<div>Año ${yy}: <b>${zEvF(r.g.a)}%</b> vs ${zEvF(r.g.p)}% en ${py} · mejor en ${r.g.b} de ${r.g.n} meses</div>` : ''}
+          <button data-r="tab" data-v="ano">Ver mes a mes ›</button></td></tr>` : '';
+        return `<tr class="zt-r ${op ? 'op' : ''}" data-r="pd" data-v="${key}"><td>${esc(r.n)}</td><td class="${r.k}">${zEvF(r.v)}</td><td>${r.meta == null ? '—' : zEvF(r.meta)}</td><td>${gr}</td></tr>${det}`; }).join('')}</table>
+        <div class="zt-n">Mes = % del jefe (o lo que lleva la app). Toca un producto para ver el detalle.</div>`;
+    }
+    // ---- páginas ----
+    let OLD = null;   // contenido de la vista clásica (Semanal / Año / vs año anterior)
+    function classic(sc, vw) {
+      const el = document.getElementById('screen-reu'), s = { sc: zReu.sc, vw: zReu.vw, pg: zReu.pg };
+      zReu.sc = sc; zReu.vw = vw; zReu.pg = '__old';
+      try { oRender(); } finally { zReu.pg = s.pg; }
+      const seg = el.querySelector('.zr-seg3') || el.querySelector('.zr-seg2'); const f = document.createDocumentFragment();
+      if (seg) { let n = seg.nextElementSibling; while (n) { const nx = n.nextElementSibling; f.appendChild(n); n = nx; } }
+      return f;
+    }
+    function page(k) {
+      const g = G[k] || { t: k === 'av' ? 'Mis avances' : 'Bajo meta este mes', i: k === 'av' ? '⭐' : '🔴' };
+      const head = `<div class="zp-top"><button data-r="back">‹</button><b>${g.i} ${g.t}</b><button class="zh-an" data-r="form">✍️</button></div>`;
+      if (k === 'av') { // reutiliza "Mis avances"
+        const el = document.getElementById('screen-reu'); const s = zReu.pg; zReu.pg = '__old'; zReu.av = true; try { oRender(); } finally { zReu.pg = s; }
+        const a = el.querySelector('.zmav'); return { h: head + `<div class="zp-b">${a ? a.outerHTML : ''}</div>` };
+      }
+      if (k === 'pend') {
+        APP = {}; const L = []; ['w', 'fa', 'r12', 'ho', 'pz', 'fo'].forEach(sc => rows(sc).filter(r => r.k === 'r').forEach(r => L.push(r)));
+        const nm = { w: 'Todos · productos', fa: 'Todos · familias', r12: 'R1·R2', ho: 'HORECA', pz: 'Pizzerías', fo: 'Focos' }; let last = '';
+        return { h: head + `<div class="zp-b"><div class="zt-n">Lo que va bajo el 80% de la meta este mes, por grupo. Toca uno para ir a su grupo.</div>${L.map(r => { const hd = r.sc !== last ? `<div class="zpd-g">${nm[r.sc]}</div>` : ''; last = r.sc;
+          return hd + `<button class="zpd-r" data-r="pg" data-v="${r.sc === 'w' || r.sc === 'fa' ? 'all' : r.sc}" data-s="${r.sc}"><span>${esc(r.n)}</span><b>${zEvF(r.v)}%</b><small>meta ${zEvF(r.meta)}%${r.need > 0 ? ' · faltan ' + r.need + ' clientes' : ''}${r.g ? ` · ${r.g.d >= 0 ? '▲' : '▼'} ${zEvF(Math.abs(r.g.r))}% vs ${+CY() - 1}` : ''}</small></button>`; }).join('') || '<div class="zt-n">✔ Nada bajo meta este mes.</div>'}</div>` };
+      }
+      if (k === 'car') { const t = oldParts(), c = t.querySelector('#zsx-car'); let h = ''; if (c) { const hh = c.querySelector('.zsx-h'); if (hh) hh.remove(); h = c.innerHTML; }
+        return { h: head + `<div class="zp-b">${h}</div>` }; }
+      // grupos con productos
+      const subs = g.subs, sub = subs.length > 1 ? (subs.find(s => s[0] === zReu.sub) || subs[0])[0] : subs[0][0];
+      const tab = zReu.tab || 'res';
+      const tabs = `<div class="zp-tabs">${[['res', 'Resumen'], ['sem', 'Semanal'], ['ano', 'Año'], ['cmp', 'vs ' + (+CY() - 1)]].map(([v, l]) => `<button data-r="tab" data-v="${v}" class="${tab === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+      const sw = subs.length > 1 ? `<div class="zp-sub">${subs.map(([s, l]) => `<button data-r="sub" data-v="${s}" class="${s === sub ? 'on' : ''}">${l}</button>`).join('')}</div>` : '';
+      let extra = '';
+      if (k === 'r12' && tab === 'res') { const t = oldParts(), x = t.querySelector('#zsx-r12 .zsx-t1'); if (x) extra = `<div class="zp-r12">${x.innerHTML}</div>`; }
+      if (tab === 'res') { APP = {}; return { h: head + tabs + sw + `<div class="zp-b">${extra}${table(sub)}</div>` }; }
+      return { h: head + tabs + sw + '<div class="zp-b zp-old"></div>', frag: () => classic(sub, tab) };
+    }
+    const oRender = zReuRender;
+    zReuRender = function () {
+      if (zReu.pg === '__old') return oRender();
+      const el = zReuScreen();
+      if (!zReu.pg) { el.innerHTML = `<div class="zr zr2">${home()}</div>`; return; }
+      const P = page(zReu.pg); const fr = P.frag ? P.frag() : null;
+      el.innerHTML = `<div class="zr zr2">${P.h}</div>`; if (fr) { const box = el.querySelector('.zp-old'); if (box) box.appendChild(fr); }
+    };
+    const oOpen = zReuOpen;
+    zReuOpen = function (opt) {
+      opt = opt || {}; const o = Object.assign({}, opt);
+      if (o.ls) { zReu.pg = o.ls === 'r12' ? 'r12' : 'car'; }
+      else if (o.vw && o.sc) { zReu.pg = (o.sc === 'w' || o.sc === 'fa') ? 'all' : o.sc; if (o.sc === 'w' || o.sc === 'fa') zReu.sub = o.sc; zReu.tab = o.vw === 'sem' ? 'sem' : o.vw; }
+      else if (!Object.keys(o).length) zReu.pg = null;
+      return oOpen(opt);
+    };
+    const oClick = zReuClick;
+    zReuClick = function (e) {
+      const t = e.target.closest('[data-r]'); if (!t) return oClick(e); const a = t.dataset.r;
+      if (a === 'pg') { zReu.pg = t.dataset.v; zReu.pd = null; if (t.dataset.s) zReu.sub = t.dataset.s; zReu.tab = 'res'; zReuRender(); window.scrollTo(0, 0); return; }
+      if (a === 'back') { zReu.pg = null; zReu.pd = null; zReuRender(); window.scrollTo(0, 0); return; }
+      if (a === 'tab') { zReu.tab = t.dataset.v; zReuRender(); return; }
+      if (a === 'sub') { zReu.sub = t.dataset.v; zReu.pd = null; zReuRender(); return; }
+      if (a === 'pd') { zReu.pd = zReu.pd === t.dataset.v ? null : t.dataset.v; zReuRender(); return; }
+      return oClick(e);
+    };
+    // la pestaña Reunión del menú abre la portada
+    document.addEventListener('click', e => { const b = e.target.closest('[data-t="reu"]'); if (b) { zReu.pg = null; zReu.pd = null; } }, true);
+    const css = document.createElement('style');
+    css.textContent = `.zr2{padding-bottom:20px}
+    .zh-top,.zp-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 12px}.zh-top b{font-size:22px;color:#fff;display:block}.zh-top small{color:#94a3b8;font-size:13px}
+    .zh-an{border:0;border-radius:12px;background:#00d27a;color:#04130c;font-weight:800;font-size:15px;padding:10px 14px}
+    .zh-k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.zh-k button{background:#111827;border:1px solid #1e293b;border-radius:14px;padding:12px 6px;text-align:center;color:#94a3b8}
+    .zh-k span{display:block;font-size:26px;font-weight:800}.zh-k small{font-size:11.5px;line-height:1.2;display:block;margin-top:2px}.zh-k .g{color:#22c55e}.zh-k .r{color:#f87171}
+    .zh-l{margin-top:14px;background:#0f172a;border:1px solid #1e293b;border-radius:16px;overflow:hidden}
+    .zh-row{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid #1e293b;padding:14px 12px;color:#fff;text-align:left}.zh-row:last-child{border-bottom:0}
+    .zh-i{font-size:20px}.zh-t{flex:1;font-size:15.5px;font-weight:700}.zh-t small{display:block;font-size:12px;font-weight:500;color:#94a3b8}.zh-d{display:flex;gap:4px}.zh-row>b{color:#64748b;font-size:20px}
+    .d{font-style:normal;font-size:12px;font-weight:800;border-radius:999px;padding:2px 8px}.d.g{background:#14532d;color:#bbf7d0}.d.y{background:#713f12;color:#fde68a}.d.r{background:#7f1d1d;color:#fecaca}
+    .zh-nt{margin-top:12px;background:#1c1405;border:1px solid #a16207;border-radius:14px;padding:10px 12px;font-size:13.5px;color:#fde68a}.zh-nt b{display:block;color:#facc15;margin-bottom:2px}
+    .zh-leg{margin-top:10px;font-size:11.5px;color:#94a3b8;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.zh-dia{margin-top:10px;font-size:13px;color:#94a3b8}.zh-dia select{background:#1f2937;color:#fff;border:1px solid #334155;border-radius:8px;padding:4px}
+    .zp-top button[data-r=back]{border:0;background:#1f2937;color:#fff;border-radius:12px;width:42px;height:42px;font-size:22px}.zp-top b{flex:1;font-size:18px;color:#fff}.zp-top .zh-an{padding:10px 12px}
+    .zp-tabs,.zp-sub{display:flex;gap:4px;background:#0f172a;border:1px solid #1e293b;border-radius:999px;padding:4px;margin-bottom:8px}.zp-tabs button,.zp-sub button{flex:1;border:0;background:none;color:#94a3b8;font-weight:800;font-size:13px;padding:9px 2px;border-radius:999px}
+    .zp-tabs button.on{background:#00d27a;color:#04130c}.zp-sub button.on{background:#334155;color:#fff}
+    .zt{width:100%;border-collapse:collapse;table-layout:fixed;background:#0f172a;border:1px solid #1e293b;border-radius:14px;overflow:hidden}.zt th{font-size:11.5px;color:#94a3b8;font-weight:600;text-align:left;padding:8px 6px}.zt th:first-child{width:44%}
+    .zt td{padding:11px 6px;border-top:1px solid #1e293b;font-size:14px;color:#e5e7eb}.zt-r td:first-child{font-weight:700}.zt td.g{color:#22c55e;font-weight:800}.zt td.y{color:#facc15;font-weight:800}.zt td.r{color:#f87171;font-weight:800}.zt td.b,.zt td.n{color:#93c5fd;font-weight:800}
+    .zt .up{color:#22c55e;font-weight:700}.zt .dn{color:#f87171;font-weight:700}.zt .nn{color:#64748b}.zt-r.op td{background:#111827}
+    .zt-x td{background:#111827;font-size:13px;color:#cbd5e1;line-height:1.5;border-top:0}.zt-x button{margin-top:6px;border:1px solid #334155;background:#1f2937;color:#fff;border-radius:10px;padding:6px 10px;font-weight:700}
+    .zt-n{font-size:11.5px;color:#94a3b8;margin:8px 2px}.zp-r12{margin-bottom:8px}.zp-r12 .zs-t{width:100%;box-sizing:border-box}
+    .zpd-g{margin-top:12px;font-weight:800;color:#fde68a;font-size:13px}.zpd-r{display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;background:#111827;border:0;border-left:5px solid #dc2626;border-radius:10px;padding:8px 10px;margin-top:5px;color:#fff}
+    .zpd-r span{font-weight:700;font-size:14px}.zpd-r b{color:#f87171}.zpd-r small{grid-column:1/3;color:#94a3b8;font-size:11.5px}
+    .zr2 .zmav-h[data-r]{pointer-events:none}.zr2 .zmav-h b{display:none}`;
+    document.head.appendChild(css);
+  })();
+</script>
 </body>
 </html>
