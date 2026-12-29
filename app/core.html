@@ -10259,12 +10259,14 @@
       }); });
       up.sort((a, b) => b.G.r - a.G.r);
       if (!up.length && !ok.length && !trend.length) return `<div class="zmav"><div class="zmav-h">⭐ Mis avances</div><div class="zmav-e">Aún no hay meses para comparar ${y} con ${py}. Se irá llenando con cada reunión.</div></div>`;
-      const open = zReu.av !== false, tag = sc => sc === 'w' ? '' : ` <i>${SCN[sc]}</i>`;
-      return `<div class="zmav"><div class="zmav-h" data-r="av">⭐ Mis avances ${y} <small>${up.length} producto${up.length !== 1 ? 's' : ''} creciendo vs ${py} · ${ok.length} meta${ok.length !== 1 ? 's' : ''} cumplida${ok.length !== 1 ? 's' : ''}</small><b>${open ? '▲' : '▼'}</b></div>
-        ${open ? `${up.length ? `<div class="zmav-s">📈 Crecí contra ${py} (mismos meses)</div>${up.map(x => `<div class="zmav-l"><span>${x.p.n}${tag(x.sc)}</span><b>+${zEvF(x.G.r)}%</b><small>${zEvF(x.G.p)}% → ${zEvF(x.G.a)}% · mejor en ${x.G.b} de ${x.G.n} meses${x.cum != null && x.cum < 100 ? ' · aún bajo la meta, pero subiendo' : ''}</small></div>`).join('')}` : ''}
-        ${ok.length ? `<div class="zmav-s">✅ Metas cumplidas en el año</div>${ok.map(x => `<div class="zmav-l"><span>${x.p.n}${tag(x.sc)}</span><b>${zEvF(x.R.avg)}%</b><small>meta ${zEvF(x.R.meta)}%</small></div>`).join('')}` : ''}
-        ${trend.length ? `<div class="zmav-s">🔼 Repuntando en los últimos 3 meses</div>${trend.map(x => `<div class="zmav-l"><span>${x.p.n}${tag(x.sc)}</span><b>${zEvF(x.G.a3)}%</b><small>vs ${zEvF(x.G.p3)}% en los mismos meses de ${py}</small></div>`).join('')}` : ''}
-        <div class="zmav-n">Para la reunión: empieza por aquí, después lo pendiente con tu plan.</div>` : ''}</div>`;
+      const open = zReu.av !== false;
+      const GR = [['w', '🌐 Todos los clientes · productos'], ['fa', '🌐 Todos los clientes · familias'], ['r12', '⭐ R1·R2'], ['ho', '🍽️ HORECA'], ['pz', '🍕 Pizzerías']];
+      const blk = GR.map(([sc, t]) => { const U = up.filter(x => x.sc === sc), O = ok.filter(x => x.sc === sc), T = trend.filter(x => x.sc === sc); if (!U.length && !O.length && !T.length) return '';
+        return `<div class="zmav-g">${t}</div>` + U.map(x => `<div class="zmav-l"><span>📈 ${x.p.n}</span><b>+${zEvF(x.G.r)}%</b><small>${zEvF(x.G.p)}% → ${zEvF(x.G.a)}% vs ${py} · mejor en ${x.G.b} de ${x.G.n} meses${x.cum != null && x.cum < 100 ? ' · aún bajo la meta, pero subiendo' : ''}</small></div>`).join('')
+          + O.map(x => `<div class="zmav-l"><span>✅ ${x.p.n}</span><b>${zEvF(x.R.avg)}%</b><small>meta cumplida en el año (meta ${zEvF(x.R.meta)}%)</small></div>`).join('')
+          + T.map(x => `<div class="zmav-l"><span>🔼 ${x.p.n}</span><b>${zEvF(x.G.a3)}%</b><small>repuntando: últimos 3 meses vs ${zEvF(x.G.p3)}% en ${py}</small></div>`).join(''); }).join('');
+      return `<div class="zmav"><div class="zmav-h" data-r="av">⭐ Mis avances ${y} <small>${up.length} producto${up.length !== 1 ? 's' : ''} creciendo vs ${py} · ${ok.length} meta${ok.length !== 1 ? 's' : ''} cumplida${ok.length !== 1 ? 's' : ''} · separado por grupo</small><b>${open ? '▲' : '▼'}</b></div>
+        ${open ? blk + `<div class="zmav-n">📈 creció vs ${py} · ✅ meta cumplida · 🔼 repuntando. Para la reunión: empieza por aquí, después lo pendiente con tu plan.</div>` : ''}</div>`;
     }
     const oRender = zReuRender;
     zReuRender = function () {
@@ -10283,8 +10285,84 @@
     .zmav-h{font-weight:800;font-size:16px;position:relative;padding-right:24px;cursor:pointer;color:#fff}.zmav-h small{display:block;font-weight:500;font-size:12px;color:#86efac}.zmav-h b{position:absolute;right:2px;top:2px;color:#86efac}
     .zmav-s{margin-top:10px;font-weight:800;font-size:13.5px;color:#4ade80;border-bottom:1px solid #166534;padding-bottom:3px}
     .zmav-l{display:grid;grid-template-columns:1fr auto;column-gap:8px;padding:6px 2px;border-bottom:1px solid rgba(255,255,255,.06)}.zmav-l span{font-weight:700;font-size:13.5px;color:#fff}.zmav-l span i{font-style:normal;font-size:10.5px;background:#166534;color:#bbf7d0;border-radius:999px;padding:1px 6px;margin-left:4px}
-    .zmav-l b{color:#4ade80;font-size:15px;text-align:right}.zmav-l small{grid-column:1/3;font-size:11.5px;color:#a7f3d0}.zmav-n,.zmav-e{font-size:11.5px;color:#94a3b8;margin-top:8px}
+    .zmav-l b{color:#4ade80;font-size:15px;text-align:right}.zmav-l small{grid-column:1/3;font-size:11.5px;color:#a7f3d0}.zmav-g{margin-top:12px;font-weight:800;font-size:13.5px;color:#fde68a;background:rgba(255,255,255,.06);border-radius:8px;padding:4px 8px}.zmav-n,.zmav-e{font-size:11.5px;color:#94a3b8;margin-top:8px}
     .zgr{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 9px}.zgr.g{background:#14532d;color:#bbf7d0}.zgr.r{background:#450a0a;color:#fecaca}`;
+    document.head.appendChild(css);
+  })();
+</script>
+<script>
+  /* v45: Salame en "Seguimiento R1 y R2" (es familia clave de la pauta y no se podía marcar) */
+  (function () {
+    try {
+      if (!A0.some(n => zNorm(n) === 'salame')) A0.push('Salame');           // también al "volver a la lista original"
+      if (PR && Array.isArray(PR.A) && !PR.A.some(n => zNorm(n) === 'salame')) { PR.A.push('Salame'); try { prSave(); } catch (e) {} }
+    } catch (e) { console.error(e); }
+  })();
+</script>
+<script>
+  /* v46: Resumen de reunión separado por grupo — Todos (All), R1·R2, HORECA, Pizzerías, Focos y Cartera */
+  (function () {
+    const oRes = zReuResumen;
+    const SEC = [['all', '🌐 Todos los clientes (All)'], ['r12', '⭐ R1·R2'], ['ho', '🍽️ HORECA'], ['pz', '🍕 Pizzerías'], ['fo', '🎯 Focos'], ['car', '📋 Cartera']];
+    function line(sc, id, label, A, yy, mm) {
+      const p = zSP(sc).find(q => q.id === id); if (!p) return '';
+      const meta = zEvMeta(p, sc), c = zEvCell(sc, yy, id, mm), j = c.v, a = A[id], v = j != null ? j : a, k = zEvCol(v, meta);
+      const n = A._n || 0, need = meta != null && a != null && n ? Math.ceil(meta * n / 100 - 1e-9) - Math.round(a * n / 100) : null;
+      let gr = ''; try { const G = zGrow(sc, yy, id); if (G) gr = `<br><em class="${G.d >= 0 ? 'zp-up' : 'zp-dn'}">${G.d >= 0 ? '📈' : '📉'} año ${zEvF(G.a)}% vs ${zEvF(G.p)}% en ${+yy - 1} (${G.d >= 0 ? '+' : ''}${zEvF(G.r)}%)</em>`; } catch (e) {}
+      const fx = need == null ? '' : need > 0 ? ` · <em class="zp-f">faltan ${need} cliente${need > 1 ? 's' : ''}</em>` : ' · <em class="zp-ok">✔ meta en clientes</em>';
+      return `<div class="zp-l ${k}"><span>${label || p.n}</span><b>${zEvF(v)}%</b><small>${j != null ? (c.src === 'w' ? 'jefe (última reunión)' : 'jefe') + (a != null ? ' · app ' + zEvF(a) + '%' : '') : 'app hoy'} · meta ${meta == null ? '—' : zEvF(meta) + '%'}${fx}${gr}</small></div>`;
+    }
+    const cnt = h => { const g = (h.match(/zp-l g/g) || []).length, y = (h.match(/zp-l y/g) || []).length, r = (h.match(/zp-l r/g) || []).length; return `${g ? '🟢' + g : ''} ${y ? '🟡' + y : ''} ${r ? '🔴' + r : ''}`; };
+    zReuResumen = function () {
+      const base = oRes(), cut = base.indexOf('<div class="zp">'), car = (cut >= 0 ? base.slice(0, cut) : base)
+        .replace(/📋 Resumen para la reunión/, '📋 Cartera').replace('class="zs"', 'class="zs zsx-car"');
+      const yy = REG_MES.slice(0, 4), mm = +REG_MES.slice(5) - 1, A = {};
+      ['w', 'fa', 'r12', 'ho', 'pz', 'fo'].forEach(sc => { try { A[sc] = zEvApp(sc); } catch (e) { A[sc] = {}; } });
+      const L = (sc, ids, lab) => ids.map((id, i) => line(sc, id, lab && lab[i], A[sc], yy, mm)).join('');
+      const nolo = t => `<div class="zp-x">📊 ${t} — lo mide el jefe con su informe (no está en la app).</div>`;
+      const sub = t => `<div class="zsx-sub">${t}</div>`;
+      // R1·R2 completos (sin HORECA/pizzerías)
+      let r12t = '', carH = car; try { const t = document.createElement('div'); t.innerHTML = car; const x = t.querySelector('[data-v="r12"]'); if (x) { r12t = x.outerHTML; x.remove(); }
+        if (zReu.ls === 'r12') { const l = t.querySelector('.zs-list'); if (l) { r12t += l.outerHTML; l.remove(); } }
+        t.querySelectorAll('.zs-t').forEach(x => { const b = x.querySelector('b'); if (b && /3054|1000 Lanz/.test(b.textContent)) x.remove(); });   // ya están en Todos y Focos
+        carH = t.innerHTML; } catch (e) {}
+      const body = {
+        all: sub('Productos de la pauta (marca y SKU)') + L('w', ['vlp', 'vtsj', 'vssj', 'vksj', 'vw'], ['Vienesa Sureña LP 250 g (3054)', 'Vienesa Tradicional SJ', 'Vienesa Sureña SJ 250 g', 'Vienesa Tradicional kilo SJ', 'Vienesas Winter'])
+          + L('w', ['mlp', 'sclp'], ['Mortadelas LP', 'Salchichón cerveza LP'])
+          + L('w', ['hlp', 'hsj', 'hw'], ['Hamburguesas LP (foco Grill Taste)', 'Hamburguesa SJ 90 g', 'Hamburguesas Winter (foco 50 g)'])
+          + L('w', ['snk', 'toc'], ['Snack', 'Tocino'])
+          + sub('Familias completas (todas las marcas)') + L('fa', ['mort', 'hamb', 'jc', 'jpp', 'pate', 'cerv', 'sal'])
+          + nolo('Share valor y volumen de vienesas, mortadelas y hamburguesas'),
+        r12: `<div class="zsx-t1">${r12t}</div>` + sub('Familias en clientes R1·R2 (meta 100%)') + L('r12', ['vien', 'mort', 'hamb', 'jc', 'jpp', 'pate', 'cerv', 'sal', 'snk', 'toc'])
+          + nolo('Crecimiento $ y Ton R1·R2 y % de clientes que crecen'),
+        ho: L('ho', ['jam', 'sal', 'toc']),
+        pz: L('pz', ['jam', 'pep', 'toc']),
+        fo: L('fo', ['vlp', 'l1000', 'p2269', 'duq', 't3960', 'pavo']) + '<div class="zp-x">Sin meta = el jefe no la ha definido (puedes escribirla en el grupo Focos).</div>',
+        car: ''
+      };
+      const st = zReu.sx || (zReu.sx = {}), on = k => st[k] !== false;
+      const nav = `<div class="zs zsx-nav"><div class="zs-h">📋 Resumen para la reunión <small>${ZEV_MESL[mm]} · separado por grupo, toca uno para ir</small></div><div class="zsx-chips">${SEC.map(([k, t]) => `<button data-r="sxgo" data-v="${k}">${t.replace(/ \(All\)/, '')}</button>`).join('')}</div></div>`;
+      const secs = SEC.map(([k, t]) => {
+        if (k === 'car') return `<div class="zsx" id="zsx-car"><div class="zsx-h" data-r="sx" data-v="car">${t}<small>cobertura · R5 · concretados · nuevos · concurso · MiCIAL</small><i>${on('car') ? '▲' : '▼'}</i></div>${on('car') ? carH : ''}</div>`;
+        const h = body[k]; return `<div class="zsx" id="zsx-${k}"><div class="zsx-h" data-r="sx" data-v="${k}">${t}<small>${cnt(h)}</small><i>${on(k) ? '▲' : '▼'}</i></div>${on(k) ? h : ''}</div>`;
+      }).join('');
+      return nav + `<div class="zsx-wrap">${secs}<div class="zp-n">Valor = lo que dijo el jefe este mes (o la última reunión anotada); si no hay, lo que lleva la app hoy.</div></div>`;
+    };
+    const oRen = zReuRender;
+    zReuRender = function () { oRen(); try { const el = document.getElementById('screen-reu'), g = el && el.querySelector('.zrf-go'), n = el && el.querySelector('.zsx-nav'); if (g && n) n.insertAdjacentElement('afterend', g); } catch (e) {} };
+    const oClick = zReuClick;
+    zReuClick = function (e) {
+      const t = e.target.closest('[data-r]'); if (!t) return oClick(e);
+      if (t.dataset.r === 'sx') { const k = t.dataset.v; zReu.sx = zReu.sx || {}; zReu.sx[k] = zReu.sx[k] === false; return zReuRender(); }
+      if (t.dataset.r === 'sxgo') { const k = t.dataset.v; zReu.sx = zReu.sx || {}; if (zReu.sx[k] === false) { zReu.sx[k] = true; zReuRender(); } const el = document.getElementById('zsx-' + k); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      return oClick(e);
+    };
+    const css = document.createElement('style');
+    css.textContent = `.zsx-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.zsx-chips button{border:1px solid #334155;background:#111827;color:#e5e7eb;border-radius:999px;padding:7px 11px;font-weight:800;font-size:12.5px}
+    .zsx{margin-top:12px;background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:10px 12px;scroll-margin-top:80px}
+    .zsx-h{font-weight:800;font-size:16.5px;position:relative;padding-right:24px;cursor:pointer;color:#fff}.zsx-h small{display:block;font-weight:600;font-size:12px;color:#94a3b8;margin-top:1px}.zsx-h i{position:absolute;right:2px;top:2px;font-style:normal;color:#94a3b8}
+    .zsx-sub{margin-top:10px;font-size:12.5px;font-weight:800;color:#00d27a;text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid #334155;padding-bottom:3px}
+    .zsx-t1{margin-top:8px}.zsx-t1 .zs-t{width:100%;box-sizing:border-box}.zsx .zs.zsx-car{margin-top:6px;background:none;border:0;padding:0}.zsx .zsx-car .zs-h{display:none}`;
     document.head.appendChild(css);
   })();
 </script>
