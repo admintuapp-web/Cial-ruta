@@ -9585,7 +9585,7 @@
       const opts = [1, 2, 3, 4, 5].map(d => `<option value="${d}" ${d === dia ? 'selected' : ''}>${ZEV_DIA[d]}</option>`).join('');
       let h = `<div class="zr-bar"><button data-r="mm" data-v="-1">‹</button><b>${ZEV_MESL[m]} ${y}</b><button data-r="mm" data-v="1">›</button></div>
         <div class="zr-dia">Mi reunión es los <select id="zr-dia">${opts}</select></div>
-        <div class="zev-tip">Toca la semana y anota el % que te da el jefe (acumulado del mes). ${isNow ? '<b>App</b> es lo que la app lleva contado hoy con tus marcas y el archivo de la empresa.' : ''}</div>`;
+        <div class="zev-tip">Usa <b>✍️ Anotar reunión</b> o toca una semana para corregirla. ${isNow ? '<b>App</b> es lo que la app lleva contado hoy con tus marcas y el archivo de la empresa.' : ''}</div>`;
       if (!D.length) return h + '<div class="zr-empty">No hay reuniones este mes.</div>';
       h += zSP(sc).map(p => {
         const meta = zEvMeta(p, sc);
@@ -9767,5 +9767,518 @@
       try { const o = zHomeOrder; zHomeOrder = function () { o(); try { zReuAlertCard(); } catch (e) {} }; } catch (e) {}
     })();
   </script>
+<script>
+  /* v39: formulario para anotar la reunión (todos los productos juntos + notas) */
+  (function () {
+    const zRfN = zEvLS('rm_reu_notas', {});   // {fecha: texto}
+    const oMeet = zEvMeetings;
+    zEvMeetings = function (y, m) {   // agrega cualquier fecha con datos (si la reunión se movió de día)
+      const out = new Set(oMeet(y, m)), pre = y + '-' + String(m + 1).padStart(2, '0');
+      Object.keys(ZEV_SC).forEach(k => Object.keys(zEvW[k] || {}).forEach(d => { if (d.slice(0, 7) === pre && Object.keys(zEvW[k][d] || {}).length) out.add(d); }));
+      Object.keys(zRfN).forEach(d => { if (d.slice(0, 7) === pre && zRfN[d]) out.add(d); });
+      return [...out].sort();
+    };
+    const oSem = zReuSem;
+    zReuSem = function (sc) {
+      const [y, m] = zReu.ym, pre = y + '-' + String(m + 1).padStart(2, '0');
+      const notas = Object.keys(zRfN).filter(d => d.slice(0, 7) === pre && zRfN[d]).sort()
+        .map(d => `<div class="zrf-nt" data-r="form" data-d="${d}"><b>📝 Reunión ${zDM(d)}</b>${zRfEsc(zRfN[d]).replace(/\n/g, '<br>')}</div>`).join('');
+      const h = oSem(sc);
+      const btn = notas;
+      return h.replace('<div class="zev-tip">', btn + '<div class="zev-tip">');
+    };
+    const zRfEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const zRfNum = v => v == null ? '' : String(Math.round(v * 10) / 10).replace('.', ',');
+    let zRf = null;   // estado del formulario
+    function zRfOpen(d, sc) {
+      zRf = { d: d || zToday, sc: sc || zReu.sc, val: {}, nota: null };
+      let ov = document.getElementById('zrf'); if (!ov) { ov = document.createElement('div'); ov.id = 'zrf'; document.body.appendChild(ov);
+        ov.addEventListener('click', zRfClick); ov.addEventListener('input', zRfInput); ov.addEventListener('change', e => { if (e.target.id === 'zrf-d') { zRfKeep(); zRf.d = e.target.value || zToday; zRf.val = {}; zRf.nota = null; zRfDraw(); } }); }
+      zRfDraw(); ov.style.display = 'block'; document.body.style.overflow = 'hidden';
+    }
+    function zRfClose() { const ov = document.getElementById('zrf'); if (ov) ov.style.display = 'none'; document.body.style.overflow = ''; zRf = null; }
+    function zRfKeep() { document.querySelectorAll('#zrf input[data-k]').forEach(i => zRf.val[i.dataset.k] = i.value); const n = document.getElementById('zrf-n'); if (n) zRf.nota = n.value; }
+    function zRfInput(e) { if (e.target.dataset.k) { zRf.val[e.target.dataset.k] = e.target.value; const x = parseFloat(e.target.value.replace(',', '.')); e.target.classList.toggle('bad', e.target.value.trim() !== '' && (isNaN(x) || x < 0 || x > 100)); } if (e.target.id === 'zrf-n') zRf.nota = e.target.value; }
+    function zRfDraw() {
+      const ov = document.getElementById('zrf'), d = zRf.d, sc = zRf.sc, same = d.slice(0, 7) === zToday.slice(0, 7), app = same ? zEvApp(sc) : {};
+      const tabs = Object.keys(ZEV_SC).map(k => { const n = zSP(k).filter(p => { const kk = k + '|' + p.id; return kk in zRf.val ? zRf.val[kk].trim() !== '' : ((zEvW[k][d] || {})[p.id] || {}).v != null; }).length;
+        return `<button data-f="sc" data-v="${k}" class="${k === sc ? 'on' : ''}">${ZEV_SC[k].l}${n ? `<i>${n}</i>` : ''}</button>`; }).join('');
+      const rows = zSP(sc).map(p => { const k = sc + '|' + p.id, cur = ((zEvW[sc][d] || {})[p.id] || {}).v, v = k in zRf.val ? zRf.val[k] : zRfNum(cur), meta = zEvMeta(p, sc), a = app[p.id];
+        return `<label class="zrf-r"><span><b>${p.n}</b><small>${meta != null ? 'meta ' + zEvF(meta) + '%' : 'sin meta'}${a != null ? ' · app hoy ' + zEvF(a) + '%' : ''}</small></span><input data-k="${k}" type="text" inputmode="decimal" placeholder="%" value="${zRfEsc(v)}"><em>%</em></label>`; }).join('');
+      const nota = zRf.nota != null ? zRf.nota : (zRfN[d] || '');
+      ov.innerHTML = `<div class="zrf-bx"><div class="zrf-hd"><b>✍️ Anotar reunión</b><button data-f="x">✕</button></div>
+        <div class="zrf-dt">Fecha de la reunión <input id="zrf-d" type="date" value="${d}"></div>
+        <div class="zrf-tb">${tabs}</div>
+        <div class="zrf-tip">Escribe el % que dice el jefe. Lo que dejes vacío no se guarda. Puedes cambiar de grupo sin perder lo escrito.</div>
+        <div class="zrf-ls">${rows}</div>
+        <div class="zrf-nl">📝 Notas de la reunión <small>(lo que pidió el jefe, compromisos, etc.)</small></div>
+        <textarea id="zrf-n" rows="4" placeholder="Ej: subir 3054 en R5, revisar clientes nuevos…">${zRfEsc(nota)}</textarea>
+        <div class="zrf-bt"><button data-f="x" class="c">Cancelar</button><button data-f="ok" class="ok">💾 Guardar</button></div></div>`;
+    }
+    function zRfClick(e) {
+      const t = e.target.closest('[data-f]'); if (!t) { if (e.target.id === 'zrf') zRfAskClose(); return; }
+      if (t.dataset.f === 'x') return zRfAskClose();
+      if (t.dataset.f === 'sc') { zRfKeep(); zRf.sc = t.dataset.v; zRfDraw(); return; }
+      if (t.dataset.f === 'ok') zRfSave();
+    }
+    function zRfAskClose() { zRfKeep(); const dirty = Object.keys(zRf.val).some(k => { const [sc, pid] = k.split('|'); return zRf.val[k] !== zRfNum(((zEvW[sc][zRf.d] || {})[pid] || {}).v); }) || (zRf.nota != null && zRf.nota !== (zRfN[zRf.d] || ''));
+      if (!dirty || confirm('¿Salir sin guardar lo que escribiste?')) zRfClose(); }
+    function zRfSave() {
+      zRfKeep(); const d = zRf.d, bad = [];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { alert('Elige la fecha de la reunión.'); return; }
+      const ch = [];
+      Object.keys(zRf.val).forEach(k => { const [sc, pid] = k.split('|'), s = zRf.val[k].trim(), p = zSP(sc).find(q => q.id === pid);
+        if (s === '') { ch.push([sc, pid, null]); return; } const x = parseFloat(s.replace(',', '.'));
+        if (isNaN(x) || x < 0 || x > 100) bad.push(ZEV_SC[sc].l + ': ' + p.n); else ch.push([sc, pid, x]); });
+      if (bad.length) { alert('Revisa estos números (deben ser entre 0 y 100):\n• ' + bad.join('\n• ')); return; }
+      const appC = {}, same = d.slice(0, 7) === zToday.slice(0, 7); let n = 0;
+      ch.forEach(([sc, pid, x]) => { const W = zEvW[sc]; W[d] = W[d] || {}; const cur = W[d][pid];
+        if (x == null) { if (cur) { delete W[d][pid]; n++; } return; }
+        if (cur && cur.v === x) return;
+        if (same && !appC[sc]) appC[sc] = zEvApp(sc);
+        W[d][pid] = { v: x, a: cur && cur.a != null ? cur.a : (same && appC[sc][pid] != null ? Math.round(appC[sc][pid] * 10) / 10 : null) }; n++; });
+      Object.keys(ZEV_SC).forEach(sc => { if (zEvW[sc][d] && !Object.keys(zEvW[sc][d]).length) delete zEvW[sc][d]; });
+      zEvLSs('rm_evw_v1', zEvW);
+      const nt = (zRf.nota || '').trim(); if (nt) zRfN[d] = nt; else delete zRfN[d]; zEvLSs('rm_reu_notas', zRfN);
+      const sc = zRf.sc; zRfClose();
+      const dt = zDt(d); zReu.ym = [dt.getFullYear(), dt.getMonth()]; zReu.vw = 'sem'; zReu.sc = sc; zReuSaveUI();
+      try { zEvCard(); } catch (e) {} zReuRender();
+      const ts = document.createElement('div'); ts.className = 'zrf-ok'; ts.textContent = '✅ Reunión ' + zDM(d) + ' guardada'; document.body.appendChild(ts); setTimeout(() => ts.remove(), 2200);
+    }
+    const oClick = zReuClick;
+    zReuClick = function (e) {
+      const t = e.target.closest('[data-r]');
+      if (t && t.dataset.r === 'form') return zRfOpen(t.dataset.d || zToday, zReu.sc);
+      if (t && t.dataset.r === 'w') return zRfOpen(t.dataset.d, zReu.sc);
+      return oClick(e);
+    };
+    window.zRfOpen = zRfOpen;
+    const css = document.createElement('style');
+    css.textContent = `.zrf-go{display:block;width:100%;margin-top:12px;border:0;border-radius:16px;padding:14px;background:#00d27a;color:#04130c;font-weight:800;font-size:17px}.zrf-go small{display:block;font-size:12px;font-weight:600;opacity:.8;margin-top:2px}
+    .zrf-nt{margin-top:8px;background:#1e293b;border-left:4px solid #facc15;border-radius:10px;padding:8px 12px;font-size:13px;color:#e5e7eb}.zrf-nt b{display:block;color:#facc15;margin-bottom:2px}
+    #zrf{display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);overflow-y:auto;-webkit-overflow-scrolling:touch}
+    .zrf-bx{background:#0b1220;color:#e5e7eb;max-width:520px;margin:0 auto;min-height:100%;padding:12px 14px 30px;box-sizing:border-box}
+    .zrf-hd{display:flex;justify-content:space-between;align-items:center;font-size:20px;position:sticky;top:0;background:#0b1220;padding:6px 0;z-index:2}.zrf-hd button{border:0;background:#1f2937;color:#fff;border-radius:10px;width:40px;height:40px;font-size:18px}
+    .zrf-dt{margin-top:6px;font-size:14px}.zrf-dt input{margin-left:6px;background:#1f2937;color:#fff;border:1px solid #334155;border-radius:10px;padding:7px 8px;font-size:15px;font-weight:700}
+    .zrf-tb{display:flex;gap:4px;margin-top:10px;background:#0f172a;border:1px solid #1e293b;border-radius:999px;padding:4px}.zrf-tb button{flex:1;border:0;border-radius:999px;padding:9px 2px;background:none;color:#94a3b8;font-weight:800;font-size:12px;position:relative}
+    .zrf-tb button.on{background:#00d27a;color:#04130c}.zrf-tb i{font-style:normal;background:#facc15;color:#1a1400;border-radius:999px;font-size:10px;padding:0 5px;margin-left:3px}
+    .zrf-tip{font-size:12.5px;color:#bbf7d0;background:#0b2a1f;border:1px solid #14532d;border-radius:10px;padding:7px 10px;margin-top:8px}
+    .zrf-r{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #1e293b}.zrf-r span{flex:1;min-width:0}.zrf-r b{display:block;font-size:14.5px}.zrf-r small{font-size:12px;color:#94a3b8}
+    .zrf-r input{width:78px;font-size:19px;font-weight:800;text-align:center;background:#111827;color:#fff;border:2px solid #334155;border-radius:12px;padding:8px 4px}.zrf-r input:focus{border-color:#00d27a;outline:0}.zrf-r input.bad{border-color:#dc2626}.zrf-r em{font-style:normal;color:#94a3b8}
+    .zrf-nl{margin-top:14px;font-weight:800}.zrf-nl small{font-weight:500;color:#94a3b8}#zrf-n{width:100%;box-sizing:border-box;margin-top:6px;background:#111827;color:#fff;border:2px solid #334155;border-radius:12px;padding:10px;font-size:15px;font-family:inherit}
+    .zrf-bt{display:flex;gap:10px;margin-top:14px;position:sticky;bottom:0;background:#0b1220;padding:8px 0}.zrf-bt button{flex:1;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:800}.zrf-bt .c{background:#1f2937;color:#e5e7eb}.zrf-bt .ok{background:#00d27a;color:#04130c}
+    .zrf-ok{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#16a34a;color:#fff;font-weight:800;padding:12px 20px;border-radius:999px;z-index:100000;box-shadow:0 6px 20px rgba(0,0,0,.4)}`;
+    document.head.appendChild(css);
+  })();
+</script>
+<script>
+  /* v40: grupo "Familias" (DN total de cada familia, todas las marcas, todos los clientes) + años anteriores (2025) */
+  (function () {
+    const R = id => ZEV_R12.find(p => p.id === id).apps;
+    const ZEV_FA = [
+      { id: 'mort', n: 'Mortadelas (todas)', apps: R('mort'), m: null }, { id: 'hamb', n: 'Hamburguesas (todas)', apps: R('hamb'), m: null },
+      { id: 'jc', n: 'Jamón de cerdo', apps: R('jc'), m: null }, { id: 'jpp', n: 'Jamón pollo / pavo', apps: ['Pechugas P.P', 'Pechugas de pavo LP'], m: null },
+      { id: 'pate', n: 'Paté', apps: R('pate'), m: null }, { id: 'cerv', n: 'Cervecero (todos)', apps: R('cerv'), m: null },
+      { id: 'sal', n: 'Salame', apps: R('sal'), m: null }, { id: 'snk', n: 'Snack', apps: ['Snackin LP'], m: 40 }, { id: 'toc', n: 'Tocino', apps: ['Tocino LP'], m: 20 }
+    ].map(p => Object.assign({ sku: '', app: p.apps[0] }, p));
+    const keep = Object.assign({}, ZEV_SC); Object.keys(ZEV_SC).forEach(k => delete ZEV_SC[k]);
+    ['w', 'fa', 'fo', 'r12', 'ho', 'pz'].forEach(k => ZEV_SC[k] = k === 'fa' ? { l: 'Familias', P: ZEV_FA, k: 'rm_ev_fa_v1', b: 'evfa' } : keep[k]);
+    Object.keys(keep).forEach(k => { if (!ZEV_SC[k]) ZEV_SC[k] = keep[k]; });
+    zEvU.fa = zEvLS('rm_ev_fa_v1', {}); zEvW.fa = zEvW.fa || {};
+    // años anteriores guardados en la base (b.prev = {"2025": {pid: [12]}})
+    const prevOf = (sc, y, pid) => { const b = zEvBase(sc); return b && b.prev && b.prev[y] && b.prev[y][pid]; };
+    const oCell = zEvCell;
+    zEvCell = function (sc, y, pid, m) {
+      const r = oCell(sc, y, pid, m); if (r.src === 'u' || r.src === 'b') return r;
+      const a = prevOf(sc, String(y), pid); if (a && a[m] != null) return { v: a[m], src: 'b' }; return r;
+    };
+    const oYears = zEvYears;
+    zEvYears = function (sc) { const Y = new Set(oYears(sc)), b = zEvBase(sc); if (b && b.prev) Object.keys(b.prev).forEach(y => Y.add(String(y))); return [...Y].sort(); };
+    // meta de Familias: la de la evaluación (Snack, Tocino) o superar el año anterior
+    let zFaY = null;
+    const prevAvg = (sc, y, pid) => { const v = ZEV_MES.map((_, m) => zEvCell(sc, String(y - 1), pid, m).v).filter(x => x != null); return v.length ? v.reduce((a, x) => a + x, 0) / v.length : null; };
+    const oMeta = zEvMeta;
+    zEvMeta = function (p, sc) { if (sc !== 'fa') return oMeta(p, sc); if (p.m) return p.m; return prevAvg('fa', +(zFaY || zToday.slice(0, 4)), p.id); };
+    const oProd = zEvProd;
+    zEvProd = function (sc, y, p) { const s = zFaY; zFaY = y; try { return oProd(sc, y, p); } finally { zFaY = s; } };
+    const oSem2 = zReuSem;
+    zReuSem = function (sc) { const s = zFaY; zFaY = zReu.ym ? zReu.ym[0] : null; try { return oSem2(sc); } finally { zFaY = s; } };
+    const faTxt = function (p, y) {
+      y = +y || +zToday.slice(0, 4); const pa = prevAvg('fa', y, p.id);
+      if (p.m) return `meta ${zEvF(p.m)}% (evaluación)${pa != null ? ' · ' + (y - 1) + ' prom ' + zEvF(pa) + '%' : ''}`;
+      return pa != null ? `meta: superar ${y - 1} (prom ${zEvF(pa)}%)` : 'meta: superar el año anterior';
+    };
+    // colores mes a mes contra el mismo mes del año anterior
+    const setCol = (el, c) => { ['g', 'y', 'r', 'b'].forEach(k => el.classList.remove(k)); el.classList.add(c); };
+    function zFaPaint() {
+      const el = document.getElementById('screen-reu'); if (!el || zReu.sc !== 'fa') return;
+      const paint = (btn, y, m, v) => {
+        const p = ZEV_FA.find(q => q.id === btn.dataset.p); if (!p) return;
+        const py = zEvCell('fa', String(y - 1), p.id, m).v; if (py == null) return;
+        if (!p.m && v != null) setCol(btn, v >= py ? 'g' : v >= py * 0.9 ? 'y' : 'r');
+        const t = document.createElement('span'); t.className = 'zfa-py'; t.textContent = `'${String(y - 1).slice(2)}: ${zEvF(py)}${v != null ? (v >= py ? ' ▲' : ' ▼') : ''}`; btn.appendChild(t);
+      };
+      el.querySelectorAll('.zev-p').forEach(box => { const b = box.querySelector('[data-p]'), sm = box.querySelector('.zev-ph small'), p = b && ZEV_FA.find(q => q.id === b.dataset.p);
+        if (p && sm) sm.textContent = faTxt(p, zReu.vw === 'sem' ? zReu.ym[0] : zReu.y); });
+      el.querySelectorAll('[data-r="m"][data-p]').forEach(b => { const y = +zReu.y, m = +b.dataset.m; paint(b, y, m, zEvCell('fa', String(y), b.dataset.p, m).v); });
+      el.querySelectorAll('[data-r="w"][data-d][data-p]').forEach(b => { const d = b.dataset.d, y = +d.slice(0, 4), m = +d.slice(5, 7) - 1, x = (zEvW.fa[d] || {})[b.dataset.p]; paint(b, y, m, x && x.v != null ? x.v : null); });
+    }
+    const oRender = zReuRender;
+    zReuRender = function () { oRender(); try { zFaPaint(); } catch (e) {} };
+    const css = document.createElement('style');
+    css.textContent = `.zfa-py{display:block;font-size:9.5px;font-weight:700;opacity:.8;margin-top:1px;white-space:nowrap}.zr-seg4 button{font-size:10.5px;padding:7px 0}.zr-seg4 small{font-size:9px}.zrf-tb button{font-size:10.5px;padding:9px 0}`;
+    document.head.appendChild(css);
+  })();
+</script>
+<script>
+  /* v41: Reunión más completa — pauta 2026 del jefe, listas de clientes que faltan, comparativo con el año anterior, metas reales */
+  (function () {
+    const CY = () => String(new Date(zToday + 'T12:00:00').getFullYear());
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const r1 = v => Math.round(v * 10) / 10;
+    // ---------- 1) metas reales según la pauta 2026 ----------
+    // SJ Tradicional +15% prom. año anterior · SJ Sureña ×3 · SJ Kilo +50% · Winter vienesas +50% · Hamburguesa SJ 90 g +50% · Winter hamburguesa: crecer
+    const F = { vtsj: [1.15, '+15%'], vssj: [3, 'triplicar'], vksj: [1.5, '+50%'], vw: [1.5, '+50%'], hsj: [1.5, '+50%'], hw: [1, 'crecer'] };
+    if (!ZEV_P.some(p => p.id === 'vksj')) ZEV_P.splice(ZEV_P.findIndex(p => p.id === 'vssj') + 1, 0, { id: 'vksj', app: 'Vienesa de kilo SJ', n: 'Vienesa tradicional kilo SJ', sku: '', m: 13 });
+    ZEV_P.forEach(p => { if (F[p.id]) { p.f = F[p.id][0]; p.ft = F[p.id][1]; } });
+    const RULE = { vlp: '≥ 30% (fijo)', mlp: '50% al mes (fijo)', sclp: '40% al mes (fijo)', hlp: '≥ 35% (fijo) · foco Grill Taste 100 g', snk: '40% (fijo)', toc: '20% (fijo)' };
+    const prevAvg = (sc, y, pid) => { const v = ZEV_MES.map((_, m) => zEvCell(sc, String(y - 1), pid, m).v).filter(x => x != null); return v.length ? v.reduce((a, x) => a + x, 0) / v.length : null; };
+    let zMY = null;   // año de contexto para la meta
+    const oMeta = zEvMeta;
+    zEvMeta = function (p, sc) {
+      if (sc === 'w' && p.f) { const y = +(zMY || CY()), pa = prevAvg('w', y, p.id); if (pa != null) return r1(pa * p.f); }
+      return oMeta(p, sc);
+    };
+    const oProd = zEvProd;
+    zEvProd = function (sc, y, p) { const s = zMY; zMY = y; try { return oProd(sc, y, p); } finally { zMY = s; } };
+    function metaTxtW(p, y) {
+      y = +y || +CY();
+      if (p.f) { const pa = prevAvg('w', y, p.id);
+        return pa != null ? `meta ${zEvF(r1(pa * p.f))}% · pauta: ${p.ft} sobre tu promedio ${y - 1} (${zEvF(pa)}%)` : `meta referencial ${zEvF(p.m)}% · pauta: ${p.ft} sobre tu promedio ${y - 1} (falta tu tabla ${y - 1})`; }
+      return `meta ${zEvF(p.m)}% · pauta: ${RULE[p.id] || 'fija'}`;
+    }
+    // ---------- 2) clientes: cobertura y R1·R2 completos ----------
+    const DIAS = ['LU', 'MA', 'MI', 'JU', 'VI'], DIAL = { LU: 'Lunes', MA: 'Martes', MI: 'Miércoles', JU: 'Jueves', VI: 'Viernes' };
+    const diaOrd = r => { const i = DIAS.indexOf(String(r || '').slice(0, 2).toUpperCase()); return i < 0 ? 9 : i; };
+    const relOrd = c => { const m = /R(\d)/.exec(String(c.rel || '')); return m ? +m[1] : 9; };
+    const FAMK = () => ZEV_R12.slice(0, 8);   // familias claves de la pauta
+    function trackSet() { const S = new Set(); try { Object.values(PR).forEach(L => Array.isArray(L) && L.forEach(n => typeof n === 'string' && S.add(zNorm(n)))); } catch (e) {} return S; }
+    function famInfo() {
+      const T = trackSet(), FK = FAMK(), seen = new Set();
+      DATA.clientes.forEach(c => { const s = monthSold(c.cod); FK.forEach(p => { if (p.apps.some(a => s[a])) seen.add(p.id); }); });
+      const vis = FK.filter(p => seen.has(p.id) || p.apps.some(a => T.has(zNorm(a)))), out = FK.filter(p => !vis.includes(p));
+      const R = zEvScopeCl('r12').map(c => { const s = monthSold(c.cod); return { c, falta: vis.filter(p => !p.apps.some(a => s[a])) }; });
+      return { vis, out, R, ok: R.filter(x => !x.falta.length).length };
+    }
+    function listByDay(arr, line) {
+      const g = {}; arr.forEach(x => { const k = String((x.c || x).ruta || '—'); (g[k] = g[k] || []).push(x); });
+      return Object.keys(g).sort((a, b) => diaOrd(a) - diaOrd(b) || a.localeCompare(b)).map(k => `<div class="zs-day">${esc(DIAL[k.slice(0, 2)] && k.length === 2 ? DIAL[k] : k)} <small>${g[k].length}</small></div>${g[k].map(line).join('')}`).join('');
+    }
+    // ---------- 3) Resumen nuevo ----------
+    let conc = zEvLS('rm_ev_conc', {});   // {"2025": promedio clientes concretados}
+    zReuResumen = function () {
+      const C = DATA.clientes, N = C.length, act = C.filter(c => c.act).length, ct = N ? act * 100 / N : 0, f95 = Math.max(0, Math.ceil(N * 0.95) - act);
+      const R5 = C.filter(c => String(c.rel || '').toUpperCase() === 'R5'), R5s = R5.filter(c => !c.act), FI = famInfo();
+      const col = (v, m) => v == null || m == null ? 'n' : v >= m ? 'g' : v >= m * 0.8 ? 'y' : 'r';
+      let nNew = 0, nNewM = 0; try { nNew = (CLI.add || []).length; nNewM = (CLI.add || []).filter(c => c.fAdd && zBillMes(c.fAdd) === REG_MES).length; } catch (e) {}
+      let cc = ''; try { if (document.getElementById('z-cc')) { const D = zCCdata(); cc = `<div class="zs-t"><b>🏆 Concurso</b><span>${zCCfmt(D.avg)}</span><small>${D.tr ? D.tr[1] : 'sin tramo aún'}</small></div>`; } } catch (e) {}
+      let mc = ''; try { const M = zMCstats(); mc = `<div class="zs-t"><b>📲 MiCIAL</b><span>${M.r}/${M.n}</span><small>${M.p}% registrados</small></div>`; } catch (e) {}
+      const yy = REG_MES.slice(0, 4), mm = +REG_MES.slice(5) - 1, jefe = (sc, id) => zEvCell(sc, yy, id, mm).v;
+      const ms = C.map(c => monthSold(c.cod)), pc = names => N ? ms.filter(s => names.some(a => s[a])).length * 100 / N : 0;
+      const p3054 = pc(['Vienesa LP']), p1000 = pc([(typeof ZL !== 'undefined' && ZL.n) || 'Vienesa tradicional 500 gr SJ']), j3054 = jefe('fo', 'vlp'), j1000 = jefe('fo', 'l1000');
+      const pr = Math.round(FI.R.length ? FI.ok * 100 / FI.R.length : 0), cb = conc[String(+yy - 1)], cmeta = cb ? Math.ceil(cb * 1.02) : null;
+      // listas desplegables
+      let lst = '';
+      if (zReu.ls === 'ct') { const F = C.filter(c => !c.act).sort((a, b) => relOrd(a) - relOrd(b));
+        lst = `<div class="zs-list"><div class="zs-lh">🎯 ${F.length} clientes sin compra en ${ZEV_MESL[mm]}${f95 ? ` · te faltan <b>${f95}</b> para el 95%` : ' · ya estás en 95% 🎉'}. Ordenados por día de ruta y relevancia.</div>${listByDay(F, c => `<div class="zs-cl"><span>${esc(c.nom)}</span><small>${esc(c.rel || '')}${c.com ? ' · ' + esc(c.com) : ''}${c.tipoNeg ? ' · ' + esc(c.tipoNeg) : ''}</small></div>`)}</div>`; }
+      if (zReu.ls === 'r5') lst = `<div class="zs-list"><div class="zs-lh">😴 ${R5s.length} de ${R5.length} R5 sin compra en ${ZEV_MESL[mm]}. La pauta pide foco en regularizar y reactivar R5.</div>${listByDay(R5s, c => `<div class="zs-cl"><span>${esc(c.nom)}</span><small>${esc(c.com || '')}${c.tipoNeg ? ' · ' + esc(c.tipoNeg) : ''}</small></div>`) || 'Todos tus R5 compraron este mes 🎉'}</div>`;
+      if (zReu.ls === 'r12') { const F = FI.R.filter(x => x.falta.length).sort((a, b) => a.falta.length - b.falta.length || relOrd(a.c) - relOrd(b.c));
+        lst = `<div class="zs-list"><div class="zs-lh">⭐ ${F.length} clientes R1·R2 incompletos. Primero los que están más cerca (les falta menos).${FI.out.length ? ` <i>No se anotan en la app: ${FI.out.map(p => p.n).join(', ')}.</i>` : ''}</div>
+          ${listByDay(F, x => `<div class="zs-cl"><span>${esc(x.c.nom)} <small>${esc(x.c.rel)}</small></span><div class="zs-ch">${x.falta.map(p => `<i>${p.n}</i>`).join('')}</div></div>`) || 'Todos tus R1·R2 tienen las familias completas 🎉'}</div>`; }
+      const on = k => zReu.ls === k ? ' on' : '';
+      let h = `<div class="zs"><div class="zs-h">📋 Resumen para la reunión <small>${ZEV_MESL[mm]} (facturación) · toca un cuadro para ver los clientes</small></div>
+        <div class="zs-g">
+          <div class="zs-t ${col(ct, 95)}${on('ct')}" data-r="ls" data-v="ct"><b>🎯 Cobertura total</b><span>${Math.round(ct)}%</span><small>${act}/${N} compraron · meta 95%${f95 ? ' · faltan ' + f95 : ''} · ver quiénes ${zReu.ls === 'ct' ? '▲' : '▼'}</small></div>
+          <div class="zs-t ${R5s.length ? 'r' : 'g'}${on('r5')}" data-r="ls" data-v="r5"><b>😴 R5 sin compra</b><span>${R5s.length}</span><small>de ${R5.length} R5 · ver quiénes ${zReu.ls === 'r5' ? '▲' : '▼'}</small></div>
+          <div class="zs-t ${col(pr, 100)}${on('r12')}" data-r="ls" data-v="r12"><b>⭐ R1·R2 completos</b><span>${FI.ok}/${FI.R.length}</span><small>${pr}% con las ${FI.vis.length} familias claves · faltan ${FI.R.length - FI.ok} · ver quiénes ${zReu.ls === 'r12' ? '▲' : '▼'}</small></div>
+          <div class="zs-t ${cmeta ? col(act, cmeta) : ''}" data-r="conc"><b>✅ Clientes concretados</b><span>${act}</span><small>${cmeta ? `meta ${cmeta} (+2% sobre ${cb} de ${+yy - 1})` : `meta +2% vs ${+yy - 1} · toca para anotar tu promedio ${+yy - 1}`}</small></div>
+          <div class="zs-t ${col(j3054 != null ? j3054 : p3054, 30)}"><b>🌭 3054 Sureña LP</b><span>${zEvF(j3054 != null ? j3054 : p3054)}%</span><small>${j3054 != null ? 'jefe · app ' + zEvF(p3054) + '%' : 'app hoy'} · meta 30%</small></div>
+          <div class="zs-t"><b>🚀 1000 Lanzamiento</b><span>${zEvF(j1000 != null ? j1000 : p1000)}%</span><small>${j1000 != null ? 'jefe · app ' + zEvF(p1000) + '%' : 'app hoy'}</small></div>
+          <div class="zs-t"><b>🆕 Clientes nuevos</b><span>${nNewM}</span><small>agregados este mes · ${nNew} en total</small></div>
+          ${cc}${mc}
+        </div>${lst}</div>`;
+      return h + zEvPauta(yy, mm);
+    };
+    // ---------- 4) "Lo que te evalúa el jefe" (pauta 2026, 5 objetivos de 20% c/u) ----------
+    function zEvPauta(yy, mm) {
+      const A = {}; ['w', 'fo', 'r12', 'ho', 'pz', 'fa'].forEach(sc => { try { A[sc] = zEvApp(sc); } catch (e) { A[sc] = {}; } });
+      const line = (sc, id, label, metaOverride) => {
+        const p = zSP(sc).find(q => q.id === id); if (!p) return '';
+        const s = zMY; zMY = +yy; let meta; try { meta = metaOverride !== undefined ? metaOverride : zEvMeta(p, sc); } finally { zMY = s; }
+        const c = zEvCell(sc, yy, id, mm), j = c.v, a = A[sc][id], v = j != null ? j : a, k = zEvCol(v, meta);
+        const n = A[sc]._n || 0, need = meta != null && a != null && n ? Math.ceil(meta * n / 100 - 1e-9) - Math.round(a * n / 100) : null;
+        const fx = need == null ? '' : need > 0 ? ` · <em class="zp-f">faltan ${need} cliente${need > 1 ? 's' : ''} este mes</em>` : ' · <em class="zp-ok">✔ meta en clientes</em>';
+        let gr = ''; try { const G = window.zGrow && zGrow(sc, yy, id); if (G) gr = `<em class="${G.d >= 0 ? 'zp-up' : 'zp-dn'}">${G.d >= 0 ? '📈' : '📉'} año: ${zEvF(G.a)}% vs ${zEvF(G.p)}% en ${+yy - 1} (${G.d >= 0 ? '+' : ''}${zEvF(G.r)}%)</em>`; } catch (e) {}
+        return `<div class="zp-l ${k}"><span>${label || p.n}</span><b>${zEvF(v)}%</b><small>${j != null ? (c.src === 'w' ? 'jefe (última reunión)' : 'jefe') + (a != null ? ' · app ' + zEvF(a) + '%' : '') : 'app hoy'} · meta ${meta == null ? '—' : zEvF(meta) + '%'}${fx}${gr ? '<br>' + gr : ''}</small></div>`;
+      };
+      const FI = famInfo(), pr = FI.R.length ? FI.ok * 100 / FI.R.length : 0;
+      const C = DATA.clientes, N = C.length, act = C.filter(c => c.act).length, ct = N ? act * 100 / N : 0;
+      const R5 = C.filter(c => String(c.rel || '').toUpperCase() === 'R5'), R5a = R5.filter(c => c.act).length;
+      const fix = (lbl, v, meta, sub) => `<div class="zp-l ${zEvCol(v, meta)}"><span>${lbl}</span><b>${v == null ? '—' : zEvF(v) + '%'}</b><small>${sub}</small></div>`;
+      const nolo = t => `<div class="zp-x">📊 ${t} — lo mide el jefe con su informe (no está en la app).</div>`;
+      const O = [
+        ['1', 'Vienesas: share, volumen y DN', [line('w', 'vlp', 'La Preferida Sureña 250 g (3054)'), line('w', 'vtsj', 'San Jorge Tradicional'), line('w', 'vssj', 'San Jorge Sureña 250 g'), line('w', 'vksj', 'San Jorge Tradicional kilo'), line('w', 'vw', 'Winter vienesas'), nolo('Share valor y volumen de vienesas (66%)')]],
+        ['2', 'Mortadelas La Preferida', [line('w', 'mlp', 'Mortadelas LP'), line('w', 'sclp', 'Salchichón cerveza LP'), nolo('Share y volumen de mortadelas (50%)')]],
+        ['3', 'Hamburguesas: share, volumen y DN', [line('w', 'hlp', 'La Preferida (foco Grill Taste 100 g)'), line('w', 'hsj', 'San Jorge 90 g'), line('w', 'hw', 'Winter (foco 50 g)'), nolo('Share y volumen de hamburguesas (50%)')]],
+        ['4', 'R1·R2: familias claves y alto margen', [fix('Clientes R1·R2 con 100% familias claves', pr, 100, `${FI.ok} de ${FI.R.length} · visión 100%`), line('w', 'snk', 'Snack (DN)'), line('w', 'toc', 'Tocino (DN)'), nolo('Crecimiento $ y Ton R1·R2 y % clientes que crecen')]],
+        ['5', 'Canales y cartera', [line('ho', 'jam', 'HORECA · Jamón/fiambre'), line('ho', 'sal', 'HORECA · Salame'), line('ho', 'toc', 'HORECA · Tocino'), line('pz', 'jam', 'Pizzerías · Jamón/fiambre'), line('pz', 'pep', 'Pizzerías · Pepperoni'), line('pz', 'toc', 'Pizzerías · Tocino'),
+          fix('Cobertura total', ct, 95, `${act} de ${N} clientes · meta 95%`), fix('R5 que compraron', R5.length ? R5a * 100 / R5.length : null, null, `${R5a} de ${R5.length} R5 · foco en reactivar`), nolo('Supermercados, mayoristas y efectividad de entrega')]]];
+      const cnt = html => ({ g: (html.match(/zp-l g/g) || []).length, y: (html.match(/zp-l y/g) || []).length, r: (html.match(/zp-l r/g) || []).length });
+      const open = zReu.pa !== false;
+      return `<div class="zp"><div class="zp-h" data-r="pa">📌 Lo que te evalúa el jefe <small>pauta ${yy} · 5 objetivos de 20% c/u · ${ZEV_MESL[mm]}</small><i>${open ? '▲' : '▼'}</i></div>
+        ${open ? O.map(([n, t, L]) => { const H = L.join(''), k = cnt(H); return `<div class="zp-o"><div class="zp-ot"><b>Objetivo ${n}</b> ${t}<span>${k.g ? '🟢' + k.g : ''} ${k.y ? '🟡' + k.y : ''} ${k.r ? '🔴' + k.r : ''}</span></div>${H}</div>`; }).join('') +
+          '<div class="zp-n">Valor = lo que dijo el jefe este mes (o la última reunión anotada); si no hay, lo que lleva la app hoy.</div>' : ''}</div>`;
+    }
+    // ---------- 5) Comparativo con el año anterior ----------
+    function zReuCmp(sc) {
+      const Ys = zEvYears(sc), y = zReu.y || CY(), py = String(+y - 1);
+      const yrs = Ys.map(x => `<button data-r="y" data-v="${x}" class="${x === y ? 'on' : ''}">${x}</button>`).join('');
+      let better = 0, worse = 0, tot = 0, up = [], dn = [];
+      const rows = zSP(sc).map(p => {
+        const cur = ZEV_MES.map((_, m) => zEvCell(sc, y, p.id, m)), prv = ZEV_MES.map((_, m) => zEvCell(sc, py, p.id, m));
+        const pairs = cur.map((c, m) => [c.v, prv[m].v]).filter(x => x[0] != null && x[1] != null);
+        const b = pairs.filter(x => x[0] >= x[1]).length; better += b; worse += pairs.length - b; tot += pairs.length;
+        const av = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null, A = av(cur.map(c => c.v).filter(v => v != null)), P = av(prv.map(c => c.v).filter(v => v != null));
+        const Ap = av(pairs.map(x => x[0])), Pp = av(pairs.map(x => x[1])), d = Ap != null && Pp != null ? Ap - Pp : null;
+        if (d != null) (d >= 0 ? up : dn).push([p.n, d]);
+        const cells = cur.map((c, m) => { const v = c.v, q = prv[m].v, k = v == null || q == null ? 'n' : v >= q ? 'g' : v >= q * 0.9 ? 'y' : 'r';
+          return `<div class="zev-c ${k}${c.src === 'w' ? ' pv' : ''}"><i>${ZEV_MES[m]}</i>${c.src === 'w' ? '~' : ''}${zEvF(v)}<span class="zfa-py">'${py.slice(2)}: ${zEvF(q)}${v != null && q != null ? (v >= q ? ' ▲' : ' ▼') : ''}</span></div>`; }).join('');
+        return `<div class="zev-p"><div class="zev-ph"><div><b>${p.n}</b><small>${y}: prom ${zEvF(A)}% · ${py}: prom ${zEvF(P)}%${pairs.length ? ` · mejor en ${b} de ${pairs.length} meses` : ''}</small></div><div class="zev-avg ${d == null ? 'n' : d >= 0 ? 'g' : 'r'}">${d == null ? '—' : (d >= 0 ? '+' : '') + zEvF(d)}<small>pts vs ${py}</small></div></div><div class="zev-g">${cells}</div></div>`;
+      }).join('');
+      let h = `<div class="zev-yrs">${yrs}</div>`;
+      if (!tot) return h + `<div class="zr-empty">Aún no hay meses para comparar ${y} con ${py} en ${ZEV_SC[sc].l}. ${+y > +CY() - 1 && y === CY() ? 'Se irá llenando con lo que anotes en cada reunión desde enero.' : ''}</div>` + rows;
+      up.sort((a, b) => b[1] - a[1]); dn.sort((a, b) => a[1] - b[1]);
+      h += `<div class="zev-sum"><div class="zev-gen ${better >= worse ? 'g' : 'r'}"><span>${better}/${tot}</span><small>meses iguales o mejores que ${py}</small></div>
+        <div class="zev-cnt"><span>🟢 ${up.length}</span><span>🔴 ${dn.length}</span><small>productos mejor / peor que ${py} (mismos meses)</small></div></div>`;
+      if (dn.length) h += `<div class="zev-low"><b>Bajaron vs ${py}:</b>${dn.slice(0, 4).map(x => `<div>• ${x[0]}: ${zEvF(x[1])} pts</div>`).join('')}</div>`;
+      if (up.length) h += `<div class="zev-up2"><b>Subieron vs ${py}:</b>${up.slice(0, 4).map(x => `<div>• ${x[0]}: +${zEvF(x[1])} pts</div>`).join('')}</div>`;
+      h += `<div class="zev-tip">Cada mes se compara con el mismo mes de ${py}: 🟢 igual o mejor, 🟡 hasta 10% abajo, 🔴 más abajo. <b>~</b> = provisorio (última reunión anotada).</div>`;
+      return h + rows;
+    }
+    // ---------- render ----------
+    const oRender = zReuRender;
+    zReuRender = function () {
+      if (!zReu.y || (zReu._y0 !== CY())) { zReu.y = CY(); zReu._y0 = CY(); }
+      const cmp = zReu.vw === 'cmp'; if (cmp) zReu.vw = 'ano';
+      const sMY = zMY; zMY = cmp ? null : (zReu.vw === 'ano' ? +zReu.y : (zReu.ym ? zReu.ym[0] : null));
+      try { oRender(); } finally { zMY = sMY; if (cmp) zReu.vw = 'cmp'; }
+      const el = document.getElementById('screen-reu'); if (!el) return;
+      // botón de anotar arriba, siempre visible
+      const sg = el.querySelector('.zr-seg4');
+      if (sg && !el.querySelector('.zrf-go')) sg.insertAdjacentHTML('beforebegin', `<button class="zrf-go" data-r="form">✍️ Anotar reunión<small>Copia los % que muestra el jefe · todos los grupos en una pantalla · con notas</small></button>`);
+      const s2 = el.querySelector('.zr-seg2');
+      if (s2) { s2.classList.add('zr-seg3'); s2.innerHTML = `<button data-r="vw" data-v="sem" class="${zReu.vw === 'sem' ? 'on' : ''}">🗓️ Semanal</button><button data-r="vw" data-v="ano" class="${zReu.vw === 'ano' ? 'on' : ''}">📆 Año</button><button data-r="vw" data-v="cmp" class="${cmp ? 'on' : ''}">📈 vs año anterior</button>`; }
+      if (cmp) { // reemplaza el contenido de "Año" por el comparativo
+        const st = s2.nextSibling; let n = s2.nextElementSibling; const leg = el.querySelector('.zev-leg');
+        while (n && n !== leg) { const nx = n.nextElementSibling; n.remove(); n = nx; }
+        s2.insertAdjacentHTML('afterend', zReuCmp(zReu.sc)); if (leg) leg.innerHTML = '<span class="g">■</span> igual o mejor que el año anterior <span class="y">■</span> hasta 10% abajo <span class="r">■</span> más abajo';
+      }
+      if (zReu.sc === 'w' && !cmp) { const y = zReu.vw === 'sem' ? (zReu.ym ? zReu.ym[0] : CY()) : zReu.y;
+        el.querySelectorAll('.zev-p').forEach(box => { const b = box.querySelector('[data-p]'), sm = box.querySelector('.zev-ph small'), p = b && ZEV_P.find(q => q.id === b.dataset.p); if (p && sm) sm.textContent = (p.sku ? 'SKU ' + p.sku + ' · ' : '') + metaTxtW(p, y); }); }
+    };
+    const oClick = zReuClick;
+    zReuClick = function (e) {
+      const t = e.target.closest('[data-r]'); if (!t) return oClick(e);
+      const a = t.dataset.r;
+      if (a === 'ls') { zReu.ls = zReu.ls === t.dataset.v ? null : t.dataset.v; return zReuRender(); }
+      if (a === 'r5') { zReu.ls = zReu.ls === 'r5' ? null : 'r5'; return zReuRender(); }
+      if (a === 'pa') { zReu.pa = zReu.pa === false; return zReuRender(); }
+      if (a === 'conc') { const y = String(+REG_MES.slice(0, 4) - 1), v = prompt(`Clientes concretados: tu promedio mensual de ${y} (lo da el jefe). La meta es +2% sobre ese número.\nDeja vacío para borrar.`, conc[y] || '');
+        if (v == null) return; const x = parseInt(v, 10); if (v.trim() === '') delete conc[y]; else if (isNaN(x) || x <= 0) { alert('Escribe un número de clientes.'); return; } else conc[y] = x; zEvLSs('rm_ev_conc', conc); return zReuRender(); }
+      if (a === 'vw') { zReu.vw = t.dataset.v; zReuSaveUI(); return zReuRender(); }
+      return oClick(e);
+    };
+    const css = document.createElement('style');
+    css.textContent = `.zs-t[data-r]{cursor:pointer}.zs-t.on{outline:2px solid #fff}
+    .zs-lh{font-size:13px;color:#cbd5e1;margin-bottom:6px}.zs-lh i{color:#94a3b8}
+    .zs-day{margin-top:10px;font-weight:800;color:#facc15;font-size:13px;border-bottom:1px solid #334155;padding-bottom:2px}.zs-day small{color:#94a3b8;font-weight:600}
+    .zs-cl{padding:6px 0;border-bottom:1px solid #1e293b;font-size:13.5px}.zs-cl span{display:block;font-weight:700}.zs-cl small{color:#94a3b8;font-size:11.5px}
+    .zs-ch{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.zs-ch i{font-style:normal;font-size:11px;font-weight:700;background:#7f1d1d;color:#fecaca;border-radius:999px;padding:2px 8px}
+    .zp{margin-top:12px;background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:10px 12px}
+    .zp-h{font-weight:800;font-size:16px;position:relative;padding-right:24px;cursor:pointer}.zp-h small{display:block;font-weight:500;font-size:12px;color:#94a3b8}.zp-h i{position:absolute;right:2px;top:2px;font-style:normal;color:#94a3b8}
+    .zp-o{margin-top:10px}.zp-ot{font-size:13.5px;color:#e5e7eb;border-bottom:1px solid #334155;padding-bottom:3px;margin-bottom:4px}.zp-ot b{color:#00d27a}.zp-ot span{float:right;font-size:12px}
+    .zp-l{display:grid;grid-template-columns:1fr auto;column-gap:8px;padding:6px 8px;border-radius:10px;margin-top:4px;border-left:5px solid #475569;background:#111827}
+    .zp-l span{font-size:13.5px;font-weight:700}.zp-l b{font-size:16px;text-align:right}.zp-l small{grid-column:1/3;font-size:11.5px;color:#94a3b8}
+    .zp-l.g{border-left-color:#16a34a}.zp-l.g b{color:#22c55e}.zp-l.y{border-left-color:#d97706}.zp-l.y b{color:#facc15}.zp-l.r{border-left-color:#dc2626}.zp-l.r b{color:#f87171}
+    .zp-f{font-style:normal;color:#fbbf24;font-weight:700}.zp-ok{font-style:normal;color:#4ade80;font-weight:700}.zp-up{font-style:normal;color:#4ade80;font-weight:700}.zp-dn{font-style:normal;color:#fca5a5}.zp-x{font-size:11.5px;color:#94a3b8;margin-top:4px;padding-left:4px}.zp-n{font-size:11.5px;color:#94a3b8;margin-top:10px}
+    .zr-seg3 button{font-size:12px}.zev-up2{margin-top:10px;background:#052e1a;border:1px solid #166534;border-radius:14px;padding:10px 12px;color:#bbf7d0;font-size:14px}.zev-up2 b{display:block;margin-bottom:2px}
+    #screen-reu .zrf-go{margin:12px 0 4px}`;
+    document.head.appendChild(css);
+  })();
+</script>
+<script>
+  /* v42: R1·R2 en la ficha, plan de cobertura del día, aviso de fin de mes, cambios desde la reunión anterior */
+  (function () {
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const isR12 = c => /^R[12]$/.test(String(c.rel || '').toUpperCase()), isR5 = c => String(c.rel || '').toUpperCase() === 'R5';
+    const relN = c => { const m = /R(\d)/.exec(String(c.rel || '')); return m ? +m[1] : 9; };
+    const FK = () => ZEV_R12.slice(0, 8);
+    function visFam() { const T = new Set(); try { Object.values(PR).forEach(L => Array.isArray(L) && L.forEach(n => typeof n === 'string' && T.add(zNorm(n)))); } catch (e) {}
+      return FK().filter(p => p.apps.some(a => T.has(zNorm(a)))); }
+    const faltan = c => { const s = monthSold(c.cod); return visFam().filter(p => !p.apps.some(a => s[a])); };
+    // ---------- 1) ficha: familias claves que le faltan a un R1·R2 ----------
+    const oR = renderReg;
+    renderReg = function () {
+      oR(); try {
+        const c = state.selectedClient; const card = document.querySelector('#detail-registro-container .reg-card'); if (!c || !card) return;
+        const old = card.querySelector('.zr12-box'); if (old) old.remove(); if (!isR12(c)) return;
+        const F = faltan(c), box = document.createElement('div'); box.className = 'zr12-box' + (F.length ? '' : ' ok');
+        box.innerHTML = F.length ? `<b>⭐ Cliente ${esc(c.rel)}: le faltan ${F.length} familia${F.length > 1 ? 's' : ''} claves este mes</b><div>${F.map(p => `<i>${p.n}</i>`).join('')}</div><small>La pauta pide R1·R2 con el 100% de las familias claves. Con esto queda completo.</small>`
+          : `<b>⭐ Cliente ${esc(c.rel)} completo</b><small>Ya compró todas las familias claves este mes ✔</small>`;
+        const ref = card.querySelector('.zfo-box') || card.querySelector('.reg-t'); if (ref) ref.insertAdjacentElement('afterend', box); else card.prepend(box);
+      } catch (e) { console.error(e); }
+    };
+    // ---------- 2) Inicio: plan de cobertura del día ----------
+    const DCOD = ['', 'LU', 'MA', 'MI', 'JU', 'VI'];
+    const enRutaHoy = c => { const d = DCOD[zDt(zToday).getDay()]; return !!d && String(c.ruta || '').toUpperCase().split(/[-\s/,]+/).includes(d); };
+    let zPlanOpen = false;
+    function zPlanCard() {
+      const scr = document.getElementById('screen-filter'); if (!scr) return; let el = document.getElementById('z-plan');
+      const wd = zDt(zToday).getDay(), fer = (typeof zFERIADOS !== 'undefined' && zFERIADOS.includes(zToday));
+      const R = DATA.clientes.filter(enRutaHoy); if (wd < 1 || wd > 5 || fer || !R.length) { if (el) el.remove(); return; }
+      const sin = R.filter(c => !c.act).sort((a, b) => relN(a) - relN(b) || String(a.nom).localeCompare(String(b.nom))), r12i = R.filter(c => isR12(c) && faltan(c).length);
+      if (!el) { el = document.createElement('div'); el.id = 'z-plan'; el.addEventListener('click', e => { if (e.target.closest('[data-pl]')) { zPlanOpen = !zPlanOpen; zPlanCard(); } }); }
+      const ref = document.getElementById('z-ral') || document.getElementById('z-wx') || document.querySelector('#screen-filter .hero, #screen-filter > *'); if (ref) ref.insertAdjacentElement('afterend', el); else scr.prepend(el);
+      const L = zPlanOpen ? sin : sin.slice(0, 5);
+      el.innerHTML = `<div class="zpl"><b>🗺️ Plan de cobertura de hoy</b><div class="zpl-n">${R.length} clientes en tu ruta · <u>${sin.length} sin compra este mes</u>${r12i.length ? ` · ${r12i.length} R1·R2 incompletos` : ''}</div>
+        ${sin.length ? `<div class="zpl-l">${L.map(c => `<div><span>${esc(c.nom)}</span><small>${esc(c.rel || '')}${isR12(c) && faltan(c).length ? ' · le faltan ' + faltan(c).map(p => p.n).join(', ') : ''}</small></div>`).join('')}</div>
+        ${sin.length > 5 ? `<button data-pl class="zpl-b">${zPlanOpen ? 'Ver menos ▲' : 'Ver los ' + sin.length + ' ▼'}</button>` : ''}` : '<div class="zpl-n">✔ Todos los clientes de hoy ya compraron este mes.</div>'}
+        <small>Prioridad: R1 y R2 primero. Cada cliente nuevo que compra sube tu cobertura total (meta 95%).</small></div>`;
+    }
+    // ---------- 3) Inicio: aviso de la última semana del mes ----------
+    function zFinCard() {
+      const scr = document.getElementById('screen-filter'); if (!scr) return; let el = document.getElementById('z-fin');
+      let w = { last: false, left: 0 }; try { w = weekInfo(zDt(zToday)); } catch (e) {}
+      if (!w.last || zEvLS('rm_fin_x', '') === zToday) { if (el) el.remove(); return; }
+      const C = DATA.clientes, N = C.length, act = C.filter(c => c.act).length, f95 = Math.max(0, Math.ceil(N * 0.95) - act);
+      const r12 = C.filter(isR12), r12i = r12.filter(c => faltan(c).length), R5 = C.filter(isR5), r5s = R5.filter(c => !c.act);
+      if (!el) { el = document.createElement('div'); el.id = 'z-fin'; el.addEventListener('click', e => { if (e.target.closest('[data-x]')) { zEvLSs('rm_fin_x', zToday); el.remove(); return; } const v = e.target.closest('[data-l]'); zReuOpen({ sc: 'w', ls: v ? v.dataset.l : 'r12' }); }); }
+      const ref = document.getElementById('z-plan') || document.getElementById('z-ral') || document.getElementById('z-wx') || document.querySelector('#screen-filter > *'); if (ref) ref.insertAdjacentElement('afterend', el); else scr.prepend(el);
+      el.innerHTML = `<div class="zfin"><button data-x class="zral-x">✕</button><b>⏰ Última semana del mes · quedan ${w.left} día${w.left > 1 ? 's' : ''}</b>
+        <div data-l="r12">⭐ <u>${r12i.length}</u> de ${r12.length} R1·R2 incompletos ›</div><div data-l="r5">😴 <u>${r5s.length}</u> de ${R5.length} R5 sin compra ›</div><div data-l="ct">🎯 ${f95 ? `Te faltan <u>${f95}</u> clientes para el 95% de cobertura ›` : '✔ Ya estás en 95% de cobertura'}</div>
+        <small>Toca una línea para ver los clientes</small></div>`;
+    }
+    try { const o = zHomeOrder; zHomeOrder = function () { o(); try { zPlanCard(); } catch (e) {} try { zFinCard(); } catch (e) {} }; } catch (e) {}
+    // ---------- 4) Reunión: qué cambió desde la reunión anterior + notas pendientes ----------
+    const oSem = zReuSem;
+    zReuSem = function (sc) {
+      const h = oSem(sc); let box = '';
+      try {
+        const ds = Object.keys(zEvW[sc] || {}).filter(d => d <= zToday && Object.keys(zEvW[sc][d] || {}).length).sort();
+        if (ds.length >= 2) {
+          const a = ds[ds.length - 2], b = ds[ds.length - 1], same = a.slice(0, 7) === b.slice(0, 7);
+          const R = zSP(sc).map(p => { const x = (zEvW[sc][a] || {})[p.id], y = (zEvW[sc][b] || {})[p.id]; return x && y && x.v != null && y.v != null ? { p, d: y.v - x.v, v: y.v } : null; }).filter(Boolean);
+          const up = R.filter(r => r.d > 0.05).sort((x, y) => y.d - x.d), dn = R.filter(r => r.d < -0.05).sort((x, y) => x.d - y.d), eq = R.filter(r => Math.abs(r.d) <= 0.05);
+          if (R.length) box = `<div class="zcmb"><b>🔄 Cambios desde la reunión del ${zDM(a)} a la del ${zDM(b)}</b>${same ? '' : '<small>Son de meses distintos: el % del jefe parte de cero cada mes.</small>'}
+            ${up.length ? `<div class="g">▲ Subieron: ${up.map(r => `${r.p.n} (+${zEvF(r.d)})`).join(' · ')}</div>` : ''}
+            ${dn.length ? `<div class="r">▼ Bajaron: ${dn.map(r => `${r.p.n} (${zEvF(r.d)})`).join(' · ')}</div>` : ''}
+            ${eq.length ? `<div class="y">＝ Sin avance: ${eq.map(r => r.p.n).join(' · ')}</div>` : ''}</div>`;
+        }
+        const N = zEvLS('rm_reu_notas', {}), nd = Object.keys(N).filter(d => d < zToday && N[d]).sort().pop();
+        if (nd) box += `<div class="zcmb n"><b>📝 Lo que pidió el jefe en la reunión del ${zDM(nd)}</b><div>${esc(N[nd]).replace(/\n/g, '<br>')}</div></div>`;
+      } catch (e) { console.error(e); }
+      return box ? h.replace('<div class="zev-tip">', box + '<div class="zev-tip">') : h;
+    };
+    // nota de la reunión anterior también en el aviso de Inicio
+    const oAl = zReuAlertCard;
+    zReuAlertCard = function () {
+      oAl(); try { const el = document.getElementById('z-ral'); if (!el || el.querySelector('.zral-nt')) return;
+        const N = zEvLS('rm_reu_notas', {}), nd = Object.keys(N).filter(d => d < zToday && N[d]).sort().pop(); if (!nd) return;
+        const sm = el.querySelector('.zral small'); if (sm) sm.insertAdjacentHTML('beforebegin', `<div class="zral-l zral-nt"><u>Pendiente de la reunión del ${zDM(nd)}:</u>${esc(N[nd]).replace(/\n/g, '<br>')}</div>`); } catch (e) {}
+    };
+    const css = document.createElement('style');
+    css.textContent = `.zr12-box{margin:8px 0 10px;background:#eef2ff;border:2px solid #6366f1;border-radius:14px;padding:9px 12px;color:#1e1b4b}.zr12-box.ok{background:#ecfdf5;border-color:#10b981;color:#064e3b}
+    .zr12-box b{display:block;font-size:14px}.zr12-box div{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.zr12-box i{font-style:normal;font-weight:800;font-size:13px;background:#6366f1;color:#fff;border-radius:999px;padding:3px 10px}.zr12-box small{display:block;font-size:11.5px;opacity:.8;margin-top:4px}
+    #z-plan,#z-fin{margin:12px 0}.zpl,.zfin{position:relative;background:linear-gradient(135deg,#052e1a,#0f172a);border:1px solid #10b981;border-radius:18px;padding:13px 15px;color:#d1fae5}
+    .zfin{background:linear-gradient(135deg,#3b0a0a,#1f2937);border-color:#ef4444;color:#fecaca;padding-right:40px;cursor:pointer}
+    .zpl b,.zfin b{font-size:16px;color:#fff;display:block}.zpl-n{font-size:13.5px;margin-top:4px}.zpl u,.zfin u{text-decoration:none;font-weight:800;color:#fbbf24}
+    .zpl-l{margin-top:6px}.zpl-l div{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)}.zpl-l span{display:block;font-weight:700;font-size:13.5px;color:#fff}.zpl-l small{font-size:11.5px;color:#a7f3d0}
+    .zpl-b{margin-top:8px;border:0;border-radius:10px;background:#10b981;color:#04130c;font-weight:800;padding:8px 12px}.zpl>small,.zfin>small{display:block;margin-top:8px;font-size:11.5px;opacity:.8}
+    .zfin div{font-size:14px;margin-top:6px}
+    .zcmb{margin-top:10px;background:#0f172a;border:1px solid #334155;border-radius:14px;padding:10px 12px;font-size:13.5px;color:#e5e7eb}.zcmb b{display:block;margin-bottom:4px}.zcmb small{display:block;color:#94a3b8;margin-bottom:4px}
+    .zcmb .g{color:#4ade80;margin-top:3px}.zcmb .r{color:#f87171;margin-top:3px}.zcmb .y{color:#facc15;margin-top:3px}.zcmb.n{border-color:#a16207;background:#1c1405}.zcmb.n b{color:#facc15}`;
+    document.head.appendChild(css);
+    try { zHomeOrder(); } catch (e) {}
+  })();
+</script>
+<script>
+  /* v43: metas de la pantalla Metas según la pauta 2026 (calculadas con el promedio 2025 de cada vendedor) */
+  (function () {
+    try {
+      const MAP = { vtsj: ['vienesa tradicional sj', 24.2], vssj: ['vienesa surena sj', 16.5], vksj: ['vienesa de kilo sj', 13], vw: ['vienesa winter', 27], hsj: ['hamburguesa sj', 21.3], hw: ['hamburguesa winter', 12.2] };
+      let ch = false;
+      Object.keys(MAP).forEach(id => {
+        const p = ZEV_P.find(q => q.id === id); if (!p) return; const m = zEvMeta(p, 'w'); if (m == null || m === p.m) return;
+        const k = zNorm(MAP[id][0]), old = MAP[id][1];
+        zPCT0[k] = m;                                    // "volver a los originales" usa la meta de la pauta
+        if (zPCT[k] == null || Math.abs(zPCT[k] - old) < 0.05) { zPCT[k] = m; ch = true; }   // solo si el vendedor no la cambió a mano
+      });
+      if (ch) { try { zRenderMetas(); } catch (e) {} try { zHomeOrder(); } catch (e) {} }
+    } catch (e) { console.error(e); }
+  })();
+</script>
+<script>
+  /* v44: "⭐ Mis avances" — lo que mejoró contra el año anterior aunque no llegue a la meta */
+  (function () {
+    const av = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+    // crecimiento del año: promedio de los meses con dato vs el mismo set de meses del año anterior
+    window.zGrow = function (sc, y, pid) {
+      const py = String(+y - 1), pr = [];
+      for (let m = 0; m < 12; m++) { const a = zEvCell(sc, String(y), pid, m).v, b = zEvCell(sc, py, pid, m).v; if (a != null && b != null) pr.push([a, b]); }
+      if (pr.length < 2) return null; const A = av(pr.map(x => x[0])), P = av(pr.map(x => x[1]));
+      // últimos 3 meses comparables
+      const l3 = pr.slice(-3), A3 = av(l3.map(x => x[0])), P3 = av(l3.map(x => x[1]));
+      return { a: A, p: P, d: A - P, r: P > 0 ? (A - P) * 100 / P : 0, n: pr.length, b: pr.filter(x => x[0] >= x[1]).length, a3: A3, p3: P3 };
+    };
+    const SCN = { w: 'Todos', fa: 'Familias', r12: 'R1·R2', ho: 'HORECA', pz: 'Pizzerías' };
+    function zAvances() {
+      const y = String(new Date(zToday + 'T12:00:00').getFullYear()), py = +y - 1, up = [], ok = [], trend = [];
+      Object.keys(SCN).forEach(sc => { if (!ZEV_SC[sc]) return; zSP(sc).forEach(p => {
+        const G = zGrow(sc, y, p.id), R = zEvProd(sc, y, p);
+        if (G && G.d > 0.05) up.push({ sc, p, G, cum: R.cum });
+        if (R.avg != null && R.meta != null && R.avg >= R.meta && !(sc === 'r12' && (p.id === 'snk' || p.id === 'toc'))) ok.push({ sc, p, R });
+        if (G && G.a3 > G.p3 + 0.05 && !(G.d > 0.05)) trend.push({ sc, p, G });
+      }); });
+      up.sort((a, b) => b.G.r - a.G.r);
+      if (!up.length && !ok.length && !trend.length) return `<div class="zmav"><div class="zmav-h">⭐ Mis avances</div><div class="zmav-e">Aún no hay meses para comparar ${y} con ${py}. Se irá llenando con cada reunión.</div></div>`;
+      const open = zReu.av !== false, tag = sc => sc === 'w' ? '' : ` <i>${SCN[sc]}</i>`;
+      return `<div class="zmav"><div class="zmav-h" data-r="av">⭐ Mis avances ${y} <small>${up.length} producto${up.length !== 1 ? 's' : ''} creciendo vs ${py} · ${ok.length} meta${ok.length !== 1 ? 's' : ''} cumplida${ok.length !== 1 ? 's' : ''}</small><b>${open ? '▲' : '▼'}</b></div>
+        ${open ? `${up.length ? `<div class="zmav-s">📈 Crecí contra ${py} (mismos meses)</div>${up.map(x => `<div class="zmav-l"><span>${x.p.n}${tag(x.sc)}</span><b>+${zEvF(x.G.r)}%</b><small>${zEvF(x.G.p)}% → ${zEvF(x.G.a)}% · mejor en ${x.G.b} de ${x.G.n} meses${x.cum != null && x.cum < 100 ? ' · aún bajo la meta, pero subiendo' : ''}</small></div>`).join('')}` : ''}
+        ${ok.length ? `<div class="zmav-s">✅ Metas cumplidas en el año</div>${ok.map(x => `<div class="zmav-l"><span>${x.p.n}${tag(x.sc)}</span><b>${zEvF(x.R.avg)}%</b><small>meta ${zEvF(x.R.meta)}%</small></div>`).join('')}` : ''}
+        ${trend.length ? `<div class="zmav-s">🔼 Repuntando en los últimos 3 meses</div>${trend.map(x => `<div class="zmav-l"><span>${x.p.n}${tag(x.sc)}</span><b>${zEvF(x.G.a3)}%</b><small>vs ${zEvF(x.G.p3)}% en los mismos meses de ${py}</small></div>`).join('')}` : ''}
+        <div class="zmav-n">Para la reunión: empieza por aquí, después lo pendiente con tu plan.</div>` : ''}</div>`;
+    }
+    const oRender = zReuRender;
+    zReuRender = function () {
+      oRender(); const el = document.getElementById('screen-reu'); if (!el) return;
+      try { const zp = el.querySelector('.zp'); const h = zAvances(); if (zp) zp.insertAdjacentHTML('beforebegin', h); else { const s = el.querySelector('.zs'); if (s) s.insertAdjacentHTML('afterend', h); } } catch (e) { console.error(e); }
+      // en cada producto (vista Año): insignia de crecimiento vs el año anterior
+      try { if (zReu.vw === 'ano') { const y = zReu.y;
+        el.querySelectorAll('.zev-p').forEach(box => { const b = box.querySelector('[data-p]'); if (!b) return; const G = zGrow(zReu.sc, y, b.dataset.p); if (!G) return;
+          const hd = box.querySelector('.zev-ph > div'); if (!hd || hd.querySelector('.zgr')) return;
+          hd.insertAdjacentHTML('beforeend', `<span class="zgr ${G.d >= 0 ? 'g' : 'r'}">${G.d >= 0 ? '📈 Creció' : '📉 Bajó'} ${G.d >= 0 ? '+' : ''}${zEvF(G.r)}% vs ${+y - 1} (${zEvF(G.p)}% → ${zEvF(G.a)}%)</span>`); }); } } catch (e) {}
+    };
+    const oClick = zReuClick;
+    zReuClick = function (e) { const t = e.target.closest('[data-r="av"]'); if (t) { zReu.av = zReu.av === false; return zReuRender(); } return oClick(e); };
+    const css = document.createElement('style');
+    css.textContent = `.zmav{margin-top:12px;background:linear-gradient(135deg,#052e1a,#0f172a);border:1px solid #16a34a;border-radius:16px;padding:10px 12px}
+    .zmav-h{font-weight:800;font-size:16px;position:relative;padding-right:24px;cursor:pointer;color:#fff}.zmav-h small{display:block;font-weight:500;font-size:12px;color:#86efac}.zmav-h b{position:absolute;right:2px;top:2px;color:#86efac}
+    .zmav-s{margin-top:10px;font-weight:800;font-size:13.5px;color:#4ade80;border-bottom:1px solid #166534;padding-bottom:3px}
+    .zmav-l{display:grid;grid-template-columns:1fr auto;column-gap:8px;padding:6px 2px;border-bottom:1px solid rgba(255,255,255,.06)}.zmav-l span{font-weight:700;font-size:13.5px;color:#fff}.zmav-l span i{font-style:normal;font-size:10.5px;background:#166534;color:#bbf7d0;border-radius:999px;padding:1px 6px;margin-left:4px}
+    .zmav-l b{color:#4ade80;font-size:15px;text-align:right}.zmav-l small{grid-column:1/3;font-size:11.5px;color:#a7f3d0}.zmav-n,.zmav-e{font-size:11.5px;color:#94a3b8;margin-top:8px}
+    .zgr{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 9px}.zgr.g{background:#14532d;color:#bbf7d0}.zgr.r{background:#450a0a;color:#fecaca}`;
+    document.head.appendChild(css);
+  })();
+</script>
 </body>
 </html>
