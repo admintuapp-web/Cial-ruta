@@ -6812,7 +6812,15 @@
     let PR = { A: A0.slice(), B: B0.slice() }; try { const o = JSON.parse(localStorage.getItem('rm_prod_v1') || ''); if (o && o.A && o.B) PR = o; } catch (e) {}
     function prSave() { try { localStorage.setItem('rm_prod_v1', JSON.stringify(PR)); } catch (e) {} }
     Object.values(MES.days).forEach(D => Object.values(D).forEach(r => Object.keys(r.k || {}).forEach(i => { if (/^\d+$/.test(i) && P12[i]) { r.k[P12[i]] = r.k[i]; delete r.k[i]; } })));
-    const isR12 = c => /R1|R2/.test((c.rel || '').toUpperCase());
+    const isR12 = c => /R1|R2/.test((c.rel || '').toUpperCase()) && !zHoCod(c);
+    // Clientes HORECA / pizzerías: tienen sus propias metas, no cuentan como R1·R2 en el seguimiento de familias
+    function zHoCod(c) {
+      try { const t = Date.now(); if (!zHoCod.s || t - zHoCod.t > 3000) { const S = new Set();
+          if (typeof zEvScopeCl === 'function') { zEvScopeCl('ho').forEach(x => S.add(x.cod)); zEvScopeCl('pz').forEach(x => S.add(x.cod)); }
+          else DATA.clientes.forEach(x => { if (String(x.canal || x.padre || '').toUpperCase() === 'HORECA' || /pizz/i.test(x.tipoNeg || '')) S.add(x.cod); });
+          zHoCod.s = S; zHoCod.t = t; }
+        return zHoCod.s.has(c.cod); } catch (e) { return false; }
+    }
     function monthSold(cod) { const s = {}; regDays().forEach(d => { const r = (MES.days[d] || {})[cod]; if (r) Object.keys(r.k || {}).forEach(n => { if (r.k[n] === 1) s[n] = 1; }); }); return s; }
     function weekInfo(d) { d = d || new Date(); const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), left = dim - d.getDate() + 1; return { last: left <= 7, left }; }
     function weekBanner(d) {
@@ -9967,8 +9975,8 @@
       const T = trackSet(), FK = FAMK(), seen = new Set();
       DATA.clientes.forEach(c => { const s = monthSold(c.cod); FK.forEach(p => { if (p.apps.some(a => s[a])) seen.add(p.id); }); });
       const vis = FK.filter(p => seen.has(p.id) || p.apps.some(a => T.has(zNorm(a)))), out = FK.filter(p => !vis.includes(p));
-      const R = zEvScopeCl('r12').map(c => { const s = monthSold(c.cod); return { c, falta: vis.filter(p => !p.apps.some(a => s[a])) }; });
-      return { vis, out, R, ok: R.filter(x => !x.falta.length).length };
+      const R12a = zEvScopeCl('r12'), R = R12a.filter(c => !zHoCod(c)).map(c => { const s = monthSold(c.cod); return { c, falta: vis.filter(p => !p.apps.some(a => s[a])) }; }), nHo = R12a.length - R.length;
+      return { vis, out, R, nHo, ok: R.filter(x => !x.falta.length).length };
     }
     function listByDay(arr, line) {
       const g = {}; arr.forEach(x => { const k = String((x.c || x).ruta || '—'); (g[k] = g[k] || []).push(x); });
@@ -9993,7 +10001,7 @@
         lst = `<div class="zs-list"><div class="zs-lh">🎯 ${F.length} clientes sin compra en ${ZEV_MESL[mm]}${f95 ? ` · te faltan <b>${f95}</b> para el 95%` : ' · ya estás en 95% 🎉'}. Ordenados por día de ruta y relevancia.</div>${listByDay(F, c => `<div class="zs-cl"><span>${esc(c.nom)}</span><small>${esc(c.rel || '')}${c.com ? ' · ' + esc(c.com) : ''}${c.tipoNeg ? ' · ' + esc(c.tipoNeg) : ''}</small></div>`)}</div>`; }
       if (zReu.ls === 'r5') lst = `<div class="zs-list"><div class="zs-lh">😴 ${R5s.length} de ${R5.length} R5 sin compra en ${ZEV_MESL[mm]}. La pauta pide foco en regularizar y reactivar R5.</div>${listByDay(R5s, c => `<div class="zs-cl"><span>${esc(c.nom)}</span><small>${esc(c.com || '')}${c.tipoNeg ? ' · ' + esc(c.tipoNeg) : ''}</small></div>`) || 'Todos tus R5 compraron este mes 🎉'}</div>`;
       if (zReu.ls === 'r12') { const F = FI.R.filter(x => x.falta.length).sort((a, b) => a.falta.length - b.falta.length || relOrd(a.c) - relOrd(b.c));
-        lst = `<div class="zs-list"><div class="zs-lh">⭐ ${F.length} clientes R1·R2 incompletos. Primero los que están más cerca (les falta menos).${FI.out.length ? ` <i>No se anotan en la app: ${FI.out.map(p => p.n).join(', ')}.</i>` : ''}</div>
+        lst = `<div class="zs-list"><div class="zs-lh">⭐ ${F.length} clientes R1·R2 incompletos. Primero los que están más cerca (les falta menos).${FI.nHo ? ` No incluye ${FI.nHo} R1·R2 HORECA/pizzería: esos se miden con las metas HORECA.` : ''}${FI.out.length ? ` <i>No se anotan en la app: ${FI.out.map(p => p.n).join(', ')}.</i>` : ''}</div>
           ${listByDay(F, x => `<div class="zs-cl"><span>${esc(x.c.nom)} <small>${esc(x.c.rel)}</small></span><div class="zs-ch">${x.falta.map(p => `<i>${p.n}</i>`).join('')}</div></div>`) || 'Todos tus R1·R2 tienen las familias completas 🎉'}</div>`; }
       const on = k => zReu.ls === k ? ' on' : '';
       let h = `<div class="zs"><div class="zs-h">📋 Resumen para la reunión <small>${ZEV_MESL[mm]} (facturación) · toca un cuadro para ver los clientes</small></div>
@@ -10120,7 +10128,7 @@
   /* v42: R1·R2 en la ficha, plan de cobertura del día, aviso de fin de mes, cambios desde la reunión anterior */
   (function () {
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const isR12 = c => /^R[12]$/.test(String(c.rel || '').toUpperCase()), isR5 = c => String(c.rel || '').toUpperCase() === 'R5';
+    const isR12 = c => /^R[12]$/.test(String(c.rel || '').toUpperCase()) && !zHoCod(c), isR5 = c => String(c.rel || '').toUpperCase() === 'R5';
     const relN = c => { const m = /R(\d)/.exec(String(c.rel || '')); return m ? +m[1] : 9; };
     const FK = () => ZEV_R12.slice(0, 8);
     function visFam() { const T = new Set(); try { Object.values(PR).forEach(L => Array.isArray(L) && L.forEach(n => typeof n === 'string' && T.add(zNorm(n)))); } catch (e) {}
