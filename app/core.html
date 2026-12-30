@@ -1,6 +1,53 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script>
+  /* Acceso con usuario (código de vendedor) y clave. Los datos de cada vendedor viajan cifrados; lo guardado en el teléfono no se toca. */
+  (function () {
+    var E = __ZDATA__;
+    window.__ZENC = E;
+    if (!E || !E.__enc) return;                                   // ya descifrado: la app parte normal
+    var m = /seguimiento-([a-z]+)/.exec(location.pathname), S = m ? m[1] : 'x';
+    var KU = 'zg_user_' + S, KP = 'zg_pass_' + S;
+    document.write('<style>html,body{margin:0;background:#070b14;color:#e5e7eb;font-family:-apple-system,system-ui,sans-serif}#zg{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;text-align:center}#zg .lg{width:84px;height:84px;border-radius:24px;background:#008540;color:#fff;font:900 28px/84px system-ui;box-shadow:0 0 50px rgba(0,210,122,.45);margin-bottom:14px}#zg h1{font-size:22px;margin:0 0 4px;color:#fff}#zg p{margin:0 0 18px;color:#94a3b8;font-size:15px}#zg form{width:100%;max-width:340px;text-align:left}#zg label{display:block;font-size:14px;font-weight:700;margin:12px 0 6px;color:#cbd5e1}#zg input{width:100%;box-sizing:border-box;font-size:20px;padding:14px;border-radius:14px;border:2px solid #334155;background:#111827;color:#fff}#zg input:focus{outline:0;border-color:#00d27a}#zg button{width:100%;margin-top:18px;border:0;border-radius:14px;background:#00d27a;color:#04130c;font-size:18px;font-weight:800;padding:15px}#zg .er{color:#f87171;font-weight:700;min-height:22px;margin-top:10px;text-align:center}#zg .nt{font-size:12.5px;color:#64748b;margin-top:16px;text-align:center}</style><div id="zg"><div class="lg">CiAL</div><h1 id="zg-t">Abriendo tu app…</h1><p id="zg-s"></p><div id="zg-b"></div></div><plaintext style="display:none">');
+    var b64 = function (s) { var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; };
+    var esc = function (o) { return JSON.stringify(o).replace(/<\//g, '<\\/').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029'); };
+    function open(user, pass) {
+      var enc = new TextEncoder();
+      return crypto.subtle.importKey('raw', enc.encode(String(pass).trim().toLowerCase()), 'PBKDF2', false, ['deriveKey'])
+        .then(function (k) { return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode('CIAL|' + String(user).trim()), iterations: 100000, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); })
+        .then(function (key) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(E.iv) }, key, b64(E.__enc)); })
+        .then(function (buf) { return JSON.parse(new TextDecoder().decode(buf)); });
+    }
+    function launch(P) {
+      return fetch('../app/core.html', { cache: 'force-cache' }).then(function (r) { return r.text(); }).then(function (c) {
+        c = c.split('__Z' + 'VEND__').join(P.VEND).split('__Z' + 'FIRST__').join(P.FIRST);   // armado por partes: el cargador no debe reemplazarlo
+        ['DATA', 'ZMTD', 'ZCCO', 'ZCI', 'ZAV'].forEach(function (k) { c = c.split('__Z' + k + '__').join(esc(P[k] === undefined ? null : P[k])); });
+        document.open(); document.write(c); document.close();
+      });
+    }
+    function login(msg) {
+      document.getElementById('zg-t').textContent = 'CIAL Seguimiento Diario';
+      document.getElementById('zg-s').textContent = 'Ingresa con tu código de vendedor';
+      document.getElementById('zg-b').innerHTML = '<form id="zg-f" autocomplete="on"><label for="zg-u">Usuario (tu código)</label><input id="zg-u" name="username" inputmode="numeric" autocomplete="username" placeholder="Tu código de vendedor" value="' + (localStorage.getItem(KU) || '') + '"><label for="zg-p">Clave</label><input id="zg-p" name="password" type="password" autocomplete="current-password" placeholder="Clave"><button type="submit">Entrar</button><div class="er" id="zg-e">' + (msg || '') + '</div><div class="nt">Tus datos guardados en este teléfono no se pierden. Tu código queda guardado; la clave se pide cada vez que abres la app. No distingue mayúsculas.</div></form>';
+      document.getElementById('zg-f').addEventListener('submit', function (ev) {
+        ev.preventDefault(); var u = document.getElementById('zg-u').value, p = document.getElementById('zg-p').value, e = document.getElementById('zg-e');
+        if (!u.trim() || !p.trim()) { e.textContent = 'Escribe tu código y la clave.'; return; }
+        e.textContent = 'Entrando…';
+        open(u, p).then(function (P) { try { localStorage.setItem(KU, u.trim()); sessionStorage.setItem(KP, p.trim()); } catch (x) {} return launch(P); })
+          .catch(function () { e.textContent = 'Usuario o clave incorrecta. Revisa e intenta de nuevo.'; });
+      });
+    }
+    setTimeout(function () {
+      if (!window.crypto || !crypto.subtle) { document.getElementById('zg-t').textContent = 'Este navegador no permite abrir la app. Actualiza el teléfono o usa Chrome/Safari.'; return; }
+      try { localStorage.removeItem(KP); } catch (x) {}   // la clave dura solo mientras la app está abierta
+      var u = localStorage.getItem(KU), p = sessionStorage.getItem(KP);
+      if (u && p) open(u, p).then(launch).catch(function () { login(''); }); else login('');
+    }, 0);
+    window.zLogout = function () { try { sessionStorage.removeItem(KP); } catch (x) {} location.reload(); };
+  })();
+</script>
+
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>CIAL Seguimiento Diario - __ZVEND__</title>
@@ -3799,7 +3846,7 @@
        DATOS EMBEBIDOS Y LOGICA DE LA APLICACION OFFLINE
        ========================================================================= -->
   <script>
-    const DATA = __ZDATA__;
+    const DATA = window.__ZENC;
 
     // Iconos Vectoriales de Máquinas en Comodato
     // Congeladora: Copo de nieve blanco sobre placa azul (Foto 1)
@@ -7389,8 +7436,9 @@
     function weekBanner() {
       const b = document.getElementById('week-alert'); if (!b) return; const w = weekInfo();
       if (!w.last) { b.style.display = 'none'; return; }
-      const pend = DATA.clientes.filter(isR12).filter(c => { const m = monthSold(c.cod); return PR.A.some(n => !m[n]); }).length;
-      b.style.display = 'block'; b.innerHTML = `⏰ ¡ÚLTIMA SEMANA DE FACTURACIÓN DE ${zMesTxt(REG_MES).toUpperCase()}! Quedan ${w.left} día(s) hábiles de venta.<br><span style="font-weight:600">${pend} cliente(s) R1·R2 con productos de Seguimiento R1 y R2 pendientes · toca para ver el reporte</span>`;
+      const C = DATA.clientes, pend = C.filter(isR12).filter(c => { const m = monthSold(c.cod); return PR.A.some(n => !m[n]); }).length;
+      const r5 = C.filter(c => String(c.rel || '').toUpperCase() === 'R5' && !c.act).length, f95 = Math.max(0, Math.ceil(C.length * 0.95) - C.filter(c => c.act).length);
+      b.style.display = 'block'; b.innerHTML = `⏰ ¡ÚLTIMA SEMANA DE FACTURACIÓN DE ${zMesTxt(REG_MES).toUpperCase()}! Quedan ${w.left} día(s) hábiles de venta.<br><span style="font-weight:600">⭐ ${pend} R1·R2 pendientes · 😴 ${r5} R5 sin compra · 🎯 ${f95 ? 'faltan ' + f95 + ' para 95% de cobertura' : '95% de cobertura ✔'} · toca para ver el reporte</span>`;
     }
 
     // ---- Marcado compartido: un producto marcado en cualquier lista queda marcado en todas (mismo nombre) ----
@@ -10165,6 +10213,7 @@
     }
     // ---------- 3) Inicio: aviso de la última semana del mes ----------
     function zFinCard() {
+      { const o = document.getElementById('z-fin'); if (o) o.remove(); return; }   // v49: el aviso quedó unido al banner superior
       const scr = document.getElementById('screen-filter'); if (!scr) return; let el = document.getElementById('z-fin');
       let w = { last: false, left: 0 }; try { w = weekInfo(zDt(zToday)); } catch (e) {}
       if (!w.last || zEvLS('rm_fin_x', '') === zToday) { if (el) el.remove(); return; }
@@ -10176,7 +10225,7 @@
         <div data-l="r12">⭐ <u>${r12i.length}</u> de ${r12.length} R1·R2 incompletos ›</div><div data-l="r5">😴 <u>${r5s.length}</u> de ${R5.length} R5 sin compra ›</div><div data-l="ct">🎯 ${f95 ? `Te faltan <u>${f95}</u> clientes para el 95% de cobertura ›` : '✔ Ya estás en 95% de cobertura'}</div>
         <small>Toca una línea para ver los clientes</small></div>`;
     }
-    try { const o = zHomeOrder; zHomeOrder = function () { o(); try { zPlanCard(); } catch (e) {} try { zFinCard(); } catch (e) {} }; } catch (e) {}
+    try { const o = zHomeOrder; zHomeOrder = function () { o(); try { zPlanCard(); } catch (e) {} try { zFinCard(); } catch (e) {} try { weekBanner(); } catch (e) {} }; } catch (e) {}
     // ---------- 4) Reunión: qué cambió desde la reunión anterior + notas pendientes ----------
     const oSem = zReuSem;
     zReuSem = function (sc) {
@@ -10271,7 +10320,7 @@
     const oRender = zReuRender;
     zReuRender = function () {
       oRender(); const el = document.getElementById('screen-reu'); if (!el) return;
-      try { const zp = el.querySelector('.zp'); const h = zAvances(); if (zp) zp.insertAdjacentHTML('beforebegin', h); else { const s = el.querySelector('.zs'); if (s) s.insertAdjacentHTML('afterend', h); } } catch (e) { console.error(e); }
+      if (!window.zLite) try { const zp = el.querySelector('.zp'); const h = zAvances(); if (zp) zp.insertAdjacentHTML('beforebegin', h); else { const s = el.querySelector('.zs'); if (s) s.insertAdjacentHTML('afterend', h); } } catch (e) { console.error(e); }
       // en cada producto (vista Año): insignia de crecimiento vs el año anterior
       try { if (zReu.vw === 'ano') { const y = zReu.y;
         el.querySelectorAll('.zev-p').forEach(box => { const b = box.querySelector('[data-p]'); if (!b) return; const G = zGrow(zReu.sc, y, b.dataset.p); if (!G) return;
@@ -10314,6 +10363,7 @@
     }
     const cnt = h => { const g = (h.match(/zp-l g/g) || []).length, y = (h.match(/zp-l y/g) || []).length, r = (h.match(/zp-l r/g) || []).length; return `${g ? '🟢' + g : ''} ${y ? '🟡' + y : ''} ${r ? '🔴' + r : ''}`; };
     zReuResumen = function () {
+      if (window.zLite) return '';
       const base = oRes(), cut = base.indexOf('<div class="zp">'), car = (cut >= 0 ? base.slice(0, cut) : base)
         .replace(/📋 Resumen para la reunión/, '📋 Cartera').replace('class="zs"', 'class="zs zsx-car"');
       const yy = REG_MES.slice(0, 4), mm = +REG_MES.slice(5) - 1, A = {};
@@ -10386,12 +10436,12 @@
     const app = sc => APP[sc] || (APP[sc] = (() => { try { return zEvApp(sc); } catch (e) { return {}; } })());
     function rd(sc, p) {
       const [yy, mm] = curYM(), meta = zEvMeta(p, sc), c = zEvCell(sc, yy, p.id, mm), A = app(sc), a = A[p.id], v = c.v != null ? c.v : a;
-      const n = A._n || 0, need = meta != null && a != null && n ? Math.ceil(meta * n / 100 - 1e-9) - Math.round(a * n / 100) : null;
+      const n = A._n || 0, need = meta != null && v != null && n ? Math.max(0, Math.ceil(meta * n / 100 - 1e-9) - Math.round(v * n / 100)) : null;   // con el dato del jefe si existe
       let g = null; try { g = zGrow(sc, yy, p.id); } catch (e) {}
       return { p, sc, meta, j: c.v, src: c.src, a, v, k: zEvCol(v, meta), need, g, n: (sc === 'w' && LBL[p.id]) || p.n };
     }
     const rows = sc => zSP(sc).filter(p => !(sc === 'fa' && (p.id === 'snk' || p.id === 'toc'))).map(p => rd(sc, p));
-    const dots = R => { const c = { g: 0, y: 0, r: 0 }; R.forEach(r => { if (c[r.k] != null) c[r.k]++; }); return `${c.g ? `<i class="d g">${c.g}</i>` : ''}${c.y ? `<i class="d y">${c.y}</i>` : ''}${c.r ? `<i class="d r">${c.r}</i>` : ''}`; };
+    const dots = R => { const c = { g: 0, y: 0, r: 0 }; R.forEach(r => { if (c[r.k] != null) c[r.k]++; }); return `${c.g ? `<i class="d g">✅${c.g}</i>` : ''}${c.y ? `<i class="d y">⚠️${c.y}</i>` : ''}${c.r ? `<i class="d r">❌${c.r}</i>` : ''}`; };
     function yearStats() {
       const y = CY(), up = [], ok = [];
       ['w', 'fa', 'r12', 'ho', 'pz'].forEach(sc => zSP(sc).forEach(p => { if (sc === 'fa' && (p.id === 'snk' || p.id === 'toc')) return;
@@ -10406,15 +10456,18 @@
       let pend = 0; const R = {}; ['w', 'fa', 'r12', 'ho', 'pz', 'fo'].forEach(sc => { R[sc] = rows(sc); pend += R[sc].filter(r => r.k === 'r').length; });
       const nx = (() => { try { return zReuNext(); } catch (e) { return null; } })(), dia = zReuDia();
       const opts = [1, 2, 3, 4, 5].map(d => `<option value="${d}" ${d === dia ? 'selected' : ''}>${ZEV_DIA[d]}</option>`).join('');
-      let r12t = ''; try { const t = oldParts(), b = t.querySelector('[data-v="r12"] span'); if (b) r12t = b.textContent; } catch (e) {}
+      let r12t = ''; try { const T = new Set(); Object.values(PR).forEach(L => Array.isArray(L) && L.forEach(n => typeof n === 'string' && T.add(zNorm(n))));
+        const F = ZEV_R12.slice(0, 8).filter(p => p.apps.some(a => T.has(zNorm(a)))), R = DATA.clientes.filter(isR12);
+        r12t = R.filter(c => { const m = monthSold(c.cod); return F.every(p => p.apps.some(a => m[a])); }).length + '/' + R.length; } catch (e) {}
       const N_ = zEvLS('rm_reu_notas', {}), nd = Object.keys(N_).filter(d => d < zToday && N_[d]).sort().pop();
       const row = (k, sub, dd) => `<button class="zh-row" data-r="pg" data-v="${k}"><span class="zh-i">${G[k].i}</span><span class="zh-t">${G[k].t}${sub ? `<small>${sub}</small>` : ''}</span><span class="zh-d">${dd}</span><b>›</b></button>`;
       return `<div class="zh">
-        <div class="zh-top"><div><b>Reunión · ${ZEV_MESL[mm].toLowerCase()}</b><small>${nx ? (nx === zToday ? 'hoy' : ZEV_DIA[zDt(nx).getDay()].toLowerCase() + ' ' + zDM(nx)) : ''}</small></div><button class="zh-an" data-r="form">✍️ Anotar</button></div>
+        <div class="zh-top"><div><b>Reunión · ${ZEV_MESL[mm].toLowerCase()}</b><small>${nx ? (nx === zToday ? 'hoy' : ZEV_DIA[zDt(nx).getDay()].toLowerCase() + ' ' + zDM(nx)) : ''}</small></div><button class="zh-q" data-r="help" data-v="home" aria-label="Ayuda">❓</button><button class="zh-q" data-r="big" aria-label="Letra grande">Aa</button><button class="zh-an" data-r="form">✍️ Anotar</button></div>
+        <button class="zh-how" data-r="help" data-v="home">❓ ¿Cómo se lee esta pantalla? <b>Toca aquí</b></button>
         <div class="zh-k">
-          <button data-r="pg" data-v="av"><span class="g">${Y.ok}</span><small>metas cumplidas en el año</small></button>
-          <button data-r="pg" data-v="av"><span class="g">${Y.up}</span><small>crecen vs ${+CY() - 1}</small></button>
-          <button data-r="pg" data-v="pend"><span class="r">${pend}</span><small>bajo meta este mes</small></button>
+          <button data-r="pg" data-v="av"><span class="g">${Y.ok}</span><small>✅ metas que cumples en el año</small></button>
+          <button data-r="pg" data-v="av"><span class="g">${Y.up}</span><small>📈 productos mejor que ${+CY() - 1}</small></button>
+          <button data-r="pg" data-v="pend"><span class="r">${pend}</span><small>❌ productos lejos de la meta este mes</small></button>
         </div>
         <div class="zh-l">
           ${row('all', 'productos y familias', dots(R.w.concat(R.fa)))}
@@ -10425,36 +10478,42 @@
           ${row('car', `cobertura ${ct}%`, f95 ? `<i class="d r">faltan ${f95}</i>` : '<i class="d g">95% ✔</i>')}
         </div>
         ${nd ? `<div class="zh-nt"><b>📝 Pidió el jefe (${zDM(nd)})</b>${esc(N_[nd]).replace(/\n/g, '<br>')}</div>` : ''}
-        <div class="zh-leg"><i class="d g">n</i> en meta <i class="d y">n</i> cerca <i class="d r">n</i> bajo · este mes</div>
+        <div class="zh-leg">Este mes: <i class="d g">✅ cumple</i> <i class="d y">⚠️ cerca</i> <i class="d r">❌ lejos</i> · el número es cuántos productos</div>
         <div class="zh-dia">Mi reunión es los <select id="zr-dia">${opts}</select></div>
       </div>`;
     }
     // ---- tabla de un grupo ----
     function table(sc) {
       const R = rows(sc), [yy] = curYM(), py = +yy - 1;
-      return `<table class="zt"><tr><th>Producto</th><th>${'Mes'}</th><th>Meta</th><th>vs ${py}</th></tr>${R.map(r => {
-        const key = sc + '|' + r.p.id, op = zReu.pd === key, gr = r.g ? `<span class="${r.g.d >= 0 ? 'up' : 'dn'}">${r.g.d >= 0 ? '▲' : '▼'} ${zEvF(Math.abs(r.g.r))}%</span>` : '<span class="nn">—</span>';
+      return `<table class="zt"><tr><th>Producto</th><th>DN mes</th><th>Meta DN</th><th>vs ${py}</th></tr>${R.map(r => {
+        const key = sc + '|' + r.p.id, op = zReu.pd === key, gr = r.g ? (r.g.d >= 0 ? `<span class="zt-up">▲ +${Math.round(r.g.r)}%<small>mejoró</small></span>` : `<span class="dn">▼ ${Math.round(Math.abs(r.g.r))}%</span>`) : '<span class="nn">—</span>';
+        const ic = { g: '✅', y: '⚠️', r: '❌' }[r.k] || '';
+        const est = { g: '✅ cumplida', y: '⚠️ cerca', r: '❌ bajo meta' }[r.k] || '';
+        const up = r.g && r.g.d >= 0;
+        const say = `${esc(r.n)}: voy en <b>${zEvF(r.v)}%</b> de DN${r.meta != null ? `, meta ${zEvF(r.meta)}%` : ''}.${up ? ` En el año llevo <b>${zEvF(r.g.a)}%</b> contra ${zEvF(r.g.p)}% de ${py}: son <b>${zEvF(r.g.d)} puntos más</b>, o sea <b>crecí ${zEvF(r.g.r)}%</b>.` : ''}${r.need > 0 ? (r.need === 1 ? ' Me falta 1 cliente para la meta y lo estoy trabajando.' : ` Me faltan ${r.need} clientes para la meta y los estoy trabajando.`) : r.need != null ? ' Ya tengo los clientes para la meta.' : ''}`;
         const det = op ? `<tr class="zt-x"><td colspan="4">
-          <div>${r.j != null ? `Jefe: <b>${zEvF(r.j)}%</b>${r.src === 'w' ? ' (última reunión)' : ''} · ` : ''}App hoy: <b>${zEvF(r.a)}%</b>${r.meta != null ? ` · meta <b>${zEvF(r.meta)}%</b>` : ' · sin meta'}</div>
-          ${r.need != null ? `<div>${r.need > 0 ? `Te faltan <b>${r.need}</b> cliente${r.need > 1 ? 's' : ''} este mes para la meta` : '✔ Ya tienes los clientes para la meta'}</div>` : ''}
-          ${r.g ? `<div>Año ${yy}: <b>${zEvF(r.g.a)}%</b> vs ${zEvF(r.g.p)}% en ${py} · mejor en ${r.g.b} de ${r.g.n} meses</div>` : ''}
+          <div class="zx-g"><span>DN mes</span><b class="${r.k}">${zEvF(r.v)}%</b><span>Meta</span><b>${r.meta != null ? zEvF(r.meta) + '% ' + est : 'sin meta'}</b>
+          ${r.need != null ? `<span>Clientes</span><b>${r.need > 0 ? `falta${r.need > 1 ? 'n' : ''} ${r.need} para la meta` : '✔ ya tienes los necesarios'}</b>` : ''}
+          ${r.g ? `<span>Año ${yy}</span><b class="${up ? 'up' : 'dn'}">${zEvF(r.g.a)}% vs ${zEvF(r.g.p)}% en ${py}</b><span>Diferencia</span><b class="${up ? 'up' : 'dn'}">${up ? '▲ +' : '▼ −'}${zEvF(Math.abs(r.g.d))} puntos (${up ? '+' : '−'}${zEvF(Math.abs(r.g.r))}%)</b>` : ''}
+          <span>Fuente</span><b class="zx-s">${r.j != null ? `jefe${r.src === 'w' ? ' (última reunión)' : ''}${r.a != null ? ' · app ' + zEvF(r.a) + '%' : ''}` : 'app (aún no anotas al jefe)'}</b></div>
+          <div class="zx-say"><small>🗣️ Para decirle al jefe:</small>${say}</div>
           <button data-r="tab" data-v="ano">Ver mes a mes ›</button></td></tr>` : '';
-        return `<tr class="zt-r ${op ? 'op' : ''}" data-r="pd" data-v="${key}"><td>${esc(r.n)}</td><td class="${r.k}">${zEvF(r.v)}</td><td>${r.meta == null ? '—' : zEvF(r.meta)}</td><td>${gr}</td></tr>${det}`; }).join('')}</table>
-        <div class="zt-n">Mes = % del jefe (o lo que lleva la app). Toca un producto para ver el detalle.</div>`;
+        return `<tr class="zt-r ${op ? 'op' : ''}" data-r="pd" data-v="${key}"><td>${esc(r.n)} <span class="zt-c">${op ? '▲' : '▼'}</span>${r.k !== 'g' && r.g && r.g.d > 0.05 ? '<span class="zt-b">📈 creció vs ' + py + '</span>' : ''}</td><td class="${r.k}">${ic} ${zEvF(r.v)}</td><td>${r.meta == null ? '—' : zEvF(r.meta)}</td><td>${gr}</td></tr>${det}`; }).join('')}</table>
+        <div class="zt-n">👆 Toca un producto: te muestra el detalle y la frase para decirle al jefe.</div>`;
     }
     // ---- páginas ----
     let OLD = null;   // contenido de la vista clásica (Semanal / Año / vs año anterior)
     function classic(sc, vw) {
       const el = document.getElementById('screen-reu'), s = { sc: zReu.sc, vw: zReu.vw, pg: zReu.pg };
-      zReu.sc = sc; zReu.vw = vw; zReu.pg = '__old';
-      try { oRender(); } finally { zReu.pg = s.pg; }
+      zReu.sc = sc; zReu.vw = vw; zReu.pg = '__old'; window.zLite = true;
+      try { oRender(); } finally { zReu.pg = s.pg; window.zLite = false; }
       const seg = el.querySelector('.zr-seg3') || el.querySelector('.zr-seg2'); const f = document.createDocumentFragment();
       if (seg) { let n = seg.nextElementSibling; while (n) { const nx = n.nextElementSibling; f.appendChild(n); n = nx; } }
       return f;
     }
     function page(k) {
       const g = G[k] || { t: k === 'av' ? 'Mis avances' : 'Bajo meta este mes', i: k === 'av' ? '⭐' : '🔴' };
-      const head = `<div class="zp-top"><button data-r="back">‹</button><b>${g.i} ${g.t}</b><button class="zh-an" data-r="form">✍️</button></div>`;
+      const head = `<div class="zp-top"><button data-r="back">‹</button><b>${g.i} ${g.t}</b><button class="zh-q" data-r="help" data-v="${k}" aria-label="Ayuda">❓</button><button class="zh-an" data-r="form">✍️</button></div>`;
       if (k === 'av') { // reutiliza "Mis avances"
         const el = document.getElementById('screen-reu'); const s = zReu.pg; zReu.pg = '__old'; zReu.av = true; try { oRender(); } finally { zReu.pg = s; }
         const a = el.querySelector('.zmav'); return { h: head + `<div class="zp-b">${a ? a.outerHTML : ''}</div>` };
@@ -10528,6 +10587,85 @@
     .zpd-g{margin-top:12px;font-weight:800;color:#fde68a;font-size:13px}.zpd-r{display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;background:#111827;border:0;border-left:5px solid #dc2626;border-radius:10px;padding:8px 10px;margin-top:5px;color:#fff}
     .zpd-r span{font-weight:700;font-size:14px}.zpd-r b{color:#f87171}.zpd-r small{grid-column:1/3;color:#94a3b8;font-size:11.5px}
     .zr2 .zmav-h[data-r]{pointer-events:none}.zr2 .zmav-h b{display:none}`;
+    document.head.appendChild(css);
+  })();
+</script>
+<script>
+  /* v48: Reunión explicada fácil — botón ❓ en cada pantalla, ejemplo con tus números y letra grande */
+  (function () {
+        const TABS = `<h4>Las 4 pestañas de arriba</h4><ul>
+      <li><b>Resumen:</b> cómo vas este mes, producto por producto.</li>
+      <li><b>Semanal:</b> aquí copias los números que muestra el jefe en cada reunión.</li>
+      <li><b>Año:</b> los 12 meses del año de cada producto.</li>
+      <li><b>vs año pasado:</b> cada mes comparado con el mismo mes del año anterior.</li></ul>`;
+    const COL = `<h4>Los colores</h4><ul><li>✅ <b>Verde:</b> cumples la meta.</li><li>⚠️ <b>Amarillo:</b> estás cerca (te falta poco).</li><li>❌ <b>Rojo:</b> estás lejos de la meta.</li></ul>`;
+    const H = {
+      home: ['📊 ¿Cómo se lee Reunión?', () => `<p>Esta pantalla te ayuda a <b>llegar preparado a la reunión con el jefe</b> y a entender <b>cómo te evalúa</b>.</p>
+        <h4>Los 3 números grandes</h4><ul><li>✅ <b>Metas que cumples:</b> productos donde tu promedio del año llega a la meta del jefe.</li>
+        <li>📈 <b>Mejor que el año pasado:</b> productos con más DN que el año anterior. Aunque no llegues a la meta, <b>esto también suma</b>.</li>
+        <li>❌ <b>Lejos de la meta:</b> lo que tienes que mejorar este mes.</li></ul>
+        <h4>Las filas</h4><p>El jefe revisa por grupos. Cada fila es un grupo: <b>Todos los clientes</b>, <b>R1·R2</b>, <b>HORECA</b>, <b>Pizzerías</b>, <b>Focos</b> y <b>Cartera</b>. Toca una fila para entrar.</p>
+        ${COL}<h4>En la reunión, en 3 pasos</h4><ol><li>Cuando el jefe nombre un grupo, toca esa fila.</li><li>Cuando muestre sus números, toca <b>✍️ Anotar</b> y cópialos.</li><li>Antes de terminar, mira <b>📈 Mejor que el año pasado</b> para contar tus avances.</li></ol>
+        <p class="zq-t">💡 Si la letra se ve chica, toca <b>Aa</b> arriba.</p>`],
+      tabla: ['📋 La tabla', () => `<h4>Las columnas</h4><ul><li><b>DN mes:</b> tu DN de este mes (lo que dijo el jefe o lo que lleva la app).</li><li><b>Meta DN:</b> la meta de la pauta.</li><li><b>vs año pasado:</b> tu DN del año comparada con el año anterior. <b>▲ verde = mejoró</b>.</li></ul>
+        <p>Si un producto está en rojo pero creció, aparece <b>📈 creció</b> bajo su nombre: así se nota la mejora aunque no llegue a la meta.</p><p>Al tocar un producto aparece <b>🗣️ Para decirle al jefe</b>: una frase lista para leer en la reunión.</p>${COL}`],
+      all: ['🌐 Todos los clientes (All)', () => `<p>Aquí está lo que el jefe mide <b>con todos tus clientes</b>, sin importar el tipo.</p>
+        <ul><li><b>Productos:</b> los de la pauta, por marca (La Preferida, San Jorge, Winter).</li><li><b>Familias:</b> la familia completa de <b>todas las marcas</b>, por ejemplo todas las mortadelas.</li></ul>
+        <p>La <b>meta</b> sale de la pauta del jefe. Algunas son fijas (ej.: Mortadelas LP 50) y otras dependen de <b>tu propio año pasado</b> (ej.: Tradicional SJ = tu promedio del año pasado + 15%).</p>${TABS}`],
+      r12: ['⭐ R1·R2', () => `<p>R1 y R2 son <b>tus clientes más importantes</b>. El jefe pide que cada uno compre <b>las 8 familias claves</b>: vienesas, mortadelas, hamburguesas, jamón de cerdo, jamón de pavo/pollo, paté, cervecero y salame.</p>
+        <ul><li><b>R1·R2 completos:</b> cuántos clientes ya compraron las 8 familias este mes. Toca el cuadro para ver <b>qué le falta a cada uno</b>.</li><li>La tabla muestra la DN de cada familia en tus R1·R2. La meta es <b>100%</b>.</li></ul>
+        <p class="zq-t">Los R1·R2 que son HORECA o pizzería no cuentan aquí: se miden en su propio grupo.</p>${TABS}`],
+      ho: ['🍽️ HORECA', () => `<p>Restaurantes, hoteles, casinos y cafeterías. El jefe mide 3 productos: <b>jamón/fiambre</b> (meta 75), <b>salame</b> (meta 50) y <b>tocino</b> (meta 50%) en tus clientes HORECA.</p>${TABS}`],
+      pz: ['🍕 Pizzerías', () => `<p>El jefe mide 3 productos en tus pizzerías: <b>jamón/fiambre</b> (meta 85), <b>pepperoni</b> (meta 80) y <b>tocino</b> (meta 75%) en tus pizzerías.</p>${TABS}`],
+      fo: ['🎯 Focos', () => `<p>Productos que la empresa está empujando ahora (3054, 1000 lanzamiento, 2269, 2271, 3960 y pavo). El jefe pregunta por ellos en la reunión.</p><p>Si alguno dice "sin meta", es porque el jefe todavía no la ha definido.</p>${TABS}`],
+      car: ['📋 Cartera', () => `<ul><li><b>Cobertura total:</b> % de tus clientes que compraron <b>algo</b> este mes. La meta es 95%. Toca el cuadro para ver <b>quiénes faltan</b>.</li>
+        <li><b>R5 sin compra:</b> clientes chicos (R5) que no han comprado este mes. El jefe pide reactivarlos.</li><li><b>Clientes concretados:</b> cuántos clientes te compraron este mes. La meta es 2% más que el año pasado.</li>
+        <li><b>Clientes nuevos, concurso y MiCIAL:</b> cómo vas en cada uno.</li></ul>`],
+      av: ['⭐ Mis avances', () => `<p>Aquí está <b>todo lo que mejoraste</b> contra el año pasado, aunque todavía no llegues a la meta.</p><ul><li>📈 <b>Creció:</b> más DN que el año anterior.</li><li>✅ <b>Meta cumplida:</b> tu promedio del año llega a la meta.</li><li>🔼 <b>Repuntando:</b> los últimos 3 meses vas mejor que el año pasado.</li></ul><p class="zq-t">💡 En la reunión, empieza contando esto.</p>`],
+      pend: ['❌ Lejos de la meta', () => `<p>Son los productos donde este mes estás <b>lejos de la meta</b>, separados por grupo. Cada uno dice cuántos clientes más tienen que comprarlo para llegar.</p><p>Toca uno para ir a su grupo.</p>`]
+    };
+    function zqOpen(k) {
+      const h = H[k] || H.home; let ov = document.getElementById('zq');
+      if (!ov) { ov = document.createElement('div'); ov.id = 'zq'; document.body.appendChild(ov); ov.addEventListener('click', e => { if (e.target.id === 'zq' || e.target.closest('[data-q=x]')) { ov.style.display = 'none'; document.body.style.overflow = ''; } }); }
+      ov.innerHTML = `<div class="zq-b ${zEvLS('rm_reu_big', false) ? 'big' : ''}"><div class="zq-h"><b>${h[0]}</b><button data-q="x" aria-label="Cerrar">✕</button></div><div class="zq-c">${h[1]()}</div><button class="zq-ok" data-q="x">Entendido 👍</button></div>`;
+      ov.style.display = 'flex'; document.body.style.overflow = 'hidden';
+    }
+    window.zqOpen = zqOpen;
+    const applyBig = () => { const el = document.getElementById('screen-reu'); if (el) el.classList.toggle('zr-big', !!zEvLS('rm_reu_big', false)); };
+    const oClick = zReuClick;
+    zReuClick = function (e) {
+      const t = e.target.closest('[data-r]'); if (!t) return oClick(e);
+      if (t.dataset.r === 'help') { e.stopPropagation(); return zqOpen(t.dataset.v); }
+      if (t.dataset.r === 'big') { zEvLSs('rm_reu_big', !zEvLS('rm_reu_big', false)); return applyBig(); }
+      return oClick(e);
+    };
+    const oRender = zReuRender;
+    zReuRender = function () {
+      oRender(); applyBig();
+      if (zReu.pg !== '__old' && !zReu.pg && !zEvLS('rm_reu_help_v1', false)) { zEvLSs('rm_reu_help_v1', true); setTimeout(() => zqOpen('home'), 300); }   // primera vez: explica sola
+      // nombres de pestañas más claros
+      const el = document.getElementById('screen-reu'); if (el) { const c = el.querySelector('.zp-tabs [data-v="cmp"]'); if (c) c.textContent = 'vs año pasado'; }
+    };
+    const css = document.createElement('style');
+    css.textContent = `.zh-q{border:1px solid #334155;background:#1f2937;color:#fff;border-radius:12px;min-width:44px;height:44px;font-size:18px;font-weight:800;margin-left:6px}
+    .zh-top{flex-wrap:nowrap}.zh-top>div{flex:1;min-width:0}
+    .zh-how{display:block;width:100%;text-align:left;background:#0b2a3a;border:1px solid #0369a1;color:#bae6fd;border-radius:14px;padding:11px 14px;font-size:14.5px;margin:0 0 12px}.zh-how b{color:#fff;float:right}
+    .zt-how{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;color:#cbd5e1;margin:4px 2px 8px}.zt-how button{border:1px solid #334155;background:#1f2937;color:#fff;border-radius:10px;padding:6px 9px;font-weight:700;font-size:12.5px;white-space:nowrap}
+    .zt th{font-size:11.5px;line-height:1.2}.zt td small{font-size:11.5px;font-weight:600}.zt-c{color:#64748b;font-size:11px}
+    .zx-g{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14px;align-items:baseline}.zx-g span{color:#94a3b8;font-size:12.5px}.zx-g b{color:#e5e7eb}.zx-g b.g,.zx-g b.up{color:#22c55e}.zx-g b.y{color:#facc15}.zx-g b.r,.zx-g b.dn{color:#f87171}
+    .zx-say{margin-top:10px;background:#052e1a;border:1px solid #16a34a;border-radius:12px;padding:9px 11px;font-size:14.5px;line-height:1.45;color:#ecfdf5}.zx-say small{display:block;color:#86efac;font-weight:800;margin-bottom:2px}
+    .zt-up{display:inline-block;max-width:100%;box-sizing:border-box;background:#14532d;color:#bbf7d0;border-radius:8px;padding:2px 5px;white-space:nowrap;font-weight:800;font-size:12.5px;line-height:1.2}.zt-up small{display:block;font-size:10.5px;font-weight:700}
+    .zt-b{display:block;margin-top:3px;font-size:11px;font-weight:800;color:#4ade80}.zx-l{margin:4px 0;font-size:14px;line-height:1.45}.zx-l .up{color:#22c55e}.zx-l .dn{color:#f87171}.zx-s{font-size:12px;color:#94a3b8;margin-top:4px}
+    #zq{display:none;position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.65);align-items:flex-end;justify-content:center}
+    .zq-b{background:#0b1220;color:#e5e7eb;width:100%;max-width:560px;max-height:88vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:16px 18px 24px;box-sizing:border-box;border-top:3px solid #00d27a}
+    .zq-h{display:flex;justify-content:space-between;align-items:center;gap:10px}.zq-h b{font-size:20px;color:#fff}.zq-h button{border:0;background:#1f2937;color:#fff;border-radius:12px;width:42px;height:42px;font-size:18px}
+    .zq-c{font-size:15.5px;line-height:1.55}.zq-c h4{margin:14px 0 4px;color:#00d27a;font-size:15px}.zq-c ul,.zq-c ol{padding-left:20px;margin:4px 0}.zq-c li{margin:5px 0}.zq-c p{margin:8px 0}
+    .zq-ej{background:#111827;border:1px solid #334155;border-radius:12px;padding:10px 12px;margin:8px 0}.zq-t{color:#fde68a}
+    .zq-ok{display:block;width:100%;margin-top:14px;border:0;border-radius:14px;background:#00d27a;color:#04130c;font-weight:800;font-size:17px;padding:14px}
+    .zq-b.big .zq-c{font-size:18px}
+    .zr-big .zh-t{font-size:18px}.zr-big .zh-t small{font-size:14px}.zr-big .zh-k small{font-size:13.5px}.zr-big .zh-k span{font-size:30px}
+    .zr-big .zt td{font-size:16.5px;padding:13px 6px}.zr-big .zt th{font-size:13px}.zr-big .zx-l,.zr-big .zx-g,.zr-big .zx-say{font-size:16.5px}.zr-big .zt-n,.zr-big .zh-leg,.zr-big .zt-how{font-size:15px}
+    .zr-big .zev-c{font-size:15px}.zr-big .zs-t small,.zr-big .zpd-r small{font-size:13.5px}`;
     document.head.appendChild(css);
   })();
 </script>
